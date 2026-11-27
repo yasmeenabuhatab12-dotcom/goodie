@@ -1,0 +1,48 @@
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { useAuth } from './auth/AuthContext';
+import type { Role } from './api/types';
+import { Layout } from './components/Layout';
+import { Spinner } from './components/ui';
+import Login from './pages/auth/Login';
+import Signup from './pages/auth/Signup';
+import Browse from './pages/customer/Browse';
+import BagDetail from './pages/customer/BagDetail';
+import OrderDetail from './pages/customer/OrderDetail';
+import MyOrders from './pages/customer/MyOrders';
+import VendorHome from './pages/vendor/VendorHome';
+import BagForm from './pages/vendor/BagForm';
+import TodaysPickups from './pages/vendor/TodaysPickups';
+import VendorApprovals from './pages/admin/VendorApprovals';
+
+export const homeFor = (role?: Role) => (role === 'VENDOR' ? '/vendor' : role === 'ADMIN' ? '/admin' : '/');
+
+function Guard({ role, children }: { role: Role; children: ReactNode }) {
+  const { user, ready } = useAuth();
+  const loc = useLocation();
+  if (!ready) return <div className="grid min-h-[50vh] place-items-center text-brand-700"><Spinner /></div>;
+  if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  if (user.role !== role) return <Navigate to={homeFor(user.role)} replace />;
+  return <>{children}</>;
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route element={<Layout />}>
+        <Route path="/" element={<Browse />} />
+        <Route path="/bags/:id" element={<BagDetail />} />
+        <Route path="/orders" element={<Guard role="CUSTOMER"><MyOrders /></Guard>} />
+        <Route path="/orders/:id" element={<Guard role="CUSTOMER"><OrderDetail /></Guard>} />
+        <Route path="/vendor" element={<Guard role="VENDOR"><VendorHome /></Guard>} />
+        <Route path="/vendor/bags/new" element={<Guard role="VENDOR"><BagForm /></Guard>} />
+        <Route path="/vendor/bags/:id/edit" element={<Guard role="VENDOR"><BagForm /></Guard>} />
+        <Route path="/vendor/pickups" element={<Guard role="VENDOR"><TodaysPickups /></Guard>} />
+        <Route path="/admin" element={<Guard role="ADMIN"><VendorApprovals /></Guard>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}
