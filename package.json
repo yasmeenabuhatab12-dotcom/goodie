@@ -12,6 +12,6 @@
     "test": "npm test -w server",
     "build": "npm run build -w web",
     "e2e": "node e2e/dod.cjs",
-    "vercel-build": "npm run vercel-build -w server && npm run build -w web"
+    "deploy:build": "npm run deploy:build -w server && npm run build -w web"
   }
 }

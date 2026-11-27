@@ -9,7 +9,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "test": "dotenv -e .env.test -- sh -c 'prisma migrate reset --force --skip-seed >/dev/null && vitest run'",
     "build": "prisma generate && esbuild src/vercel.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=dist/app.mjs",
-    "vercel-build": "npm run build && prisma migrate deploy && tsx prisma/seed-if-empty.ts"
+    "deploy:build": "npm run build && prisma migrate deploy && tsx prisma/seed-if-empty.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
