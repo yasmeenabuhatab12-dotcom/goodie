@@ -25,11 +25,11 @@ export async function generatePickupCode(tx: Prisma.TransactionClient, vendorId:
   throw new Error('No pickup codes left for this vendor today');
 }
 
-/** QR payload format: NEMA:<orderId>:<code> */
-export const qrPayload = (orderId: string, code: string) => `NEMA:${orderId}:${code}`;
+/** QR payload format: GOODIE:<orderId>:<code> */
+export const qrPayload = (orderId: string, code: string) => `GOODIE:${orderId}:${code}`;
 export function parseScan(input: string): { orderId?: string; code: string } | null {
   const s = input.trim();
-  const m = /^NEMA:([a-z0-9]+):(\d{4})$/i.exec(s);
+  const m = /^GOODIE:([a-z0-9]+):(\d{4})$/i.exec(s);
   if (m) return { orderId: m[1], code: m[2] };
   const digits = s.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660));
   return /^\d{4}$/.test(digits) ? { code: digits } : null;

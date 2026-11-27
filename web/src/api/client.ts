@@ -1,6 +1,6 @@
 import i18n from '../i18n';
 
-const TOKEN_KEY = 'nema.token';
+const TOKEN_KEY = 'goodie.token';
 export const getToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
 export const setToken = (t: string | null) => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } };
 

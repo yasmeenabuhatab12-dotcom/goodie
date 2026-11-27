@@ -4,7 +4,7 @@ import ar from './ar.json';
 import en from './en.json';
 
 export type Lang = 'ar' | 'en';
-const KEY = 'nema.lang';
+const KEY = 'goodie.lang';
 
 function stored(): Lang {
   try { const v = localStorage.getItem(KEY); if (v === 'en' || v === 'ar') return v; } catch { /* private mode */ }

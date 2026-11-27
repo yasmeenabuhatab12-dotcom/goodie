@@ -1,5 +1,5 @@
 {
-  "name": "nema",
+  "name": "goodie",
   "private": true,
   "workspaces": [
     "server",

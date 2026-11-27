@@ -15,7 +15,7 @@ const BASE = process.env.BASE_URL || 'http://localhost:5173';
 const API = process.env.API_URL || 'http://localhost:4000/api';
 const OUT = process.argv[2] || path.join(__dirname, '..', 'e2e-output');
 fs.mkdirSync(OUT, { recursive: true });
-const PASSWORD = 'Nema2026!';
+const PASSWORD = 'Goodie2026!';
 const BLANK_TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4+OPLfwAJXAPXd2CkYwAAAABJRU5ErkJggg==', 'base64');
 
 const results = [];
@@ -32,7 +32,7 @@ const hhmm = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${Stri
 
 async function newPhone(browser, lang = 'ar') {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: lang === 'ar' ? 'ar-JO' : 'en-GB', timezoneId: 'Asia/Amman' });
-  await ctx.addInitScript((l) => { try { localStorage.setItem('nema.lang', l); } catch {} }, lang);
+  await ctx.addInitScript((l) => { try { localStorage.setItem('goodie.lang', l); } catch {} }, lang);
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }));
   const page = await ctx.newPage();
   page.on('console', (m) => {
@@ -146,7 +146,7 @@ async function overflowCheck(page, label) {
     await card.waitFor();
     await c.screenshot({ path: `${OUT}/07-customer-list-ar.png` });
     await c.click('[data-testid=view-map]');
-    await c.locator(`.leaflet-marker-icon[title="${vendorNameAr}"] .nema-pin`).click();
+    await c.locator(`.leaflet-marker-icon[title="${vendorNameAr}"] .goodie-pin`).click();
     const mapBag = c.locator('[data-testid=map-bag]', { hasText: bagTitle });
     await mapBag.waitFor();
     await c.screenshot({ path: `${OUT}/08-customer-map-ar.png` });

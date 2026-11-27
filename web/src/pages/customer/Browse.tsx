@@ -12,14 +12,14 @@ const BagMap = lazy(() => import('../../components/BagMap').then((m) => ({ defau
 
 function useMyLocation() {
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(() => {
-    try { const s = sessionStorage.getItem('nema.loc'); return s ? JSON.parse(s) : null; } catch { return null; }
+    try { const s = sessionStorage.getItem('goodie.loc'); return s ? JSON.parse(s) : null; } catch { return null; }
   });
   const [asking, setAsking] = useState(false);
   const ask = () => {
     if (!navigator.geolocation) return;
     setAsking(true);
     navigator.geolocation.getCurrentPosition(
-      (p) => { const v = { lat: p.coords.latitude, lng: p.coords.longitude }; setMe(v); try { sessionStorage.setItem('nema.loc', JSON.stringify(v)); } catch { /* */ } setAsking(false); },
+      (p) => { const v = { lat: p.coords.latitude, lng: p.coords.longitude }; setMe(v); try { sessionStorage.setItem('goodie.loc', JSON.stringify(v)); } catch { /* */ } setAsking(false); },
       () => setAsking(false), { timeout: 8000, maximumAge: 300_000 },
     );
   };

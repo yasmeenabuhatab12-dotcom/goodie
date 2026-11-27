@@ -2,9 +2,9 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: nema
-      POSTGRES_PASSWORD: nema
-      POSTGRES_DB: nema
+      POSTGRES_USER: goodie
+      POSTGRES_PASSWORD: goodie
+      POSTGRES_DB: goodie
     ports: ["5432:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
 volumes:

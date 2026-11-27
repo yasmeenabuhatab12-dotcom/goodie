@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: "Ne'ma | نعمة",
-        short_name: 'نعمة',
+        name: "Goodie | قودي",
+        short_name: 'قودي',
         description: 'Rescue surplus food from Amman bakeries, restaurants and cafés at half price or less.',
         lang: 'ar', dir: 'rtl', start_url: '/', display: 'standalone',
         background_color: '#FBF6EC', theme_color: '#1F5C3E',

@@ -112,7 +112,7 @@ describe('ordering rules', () => {
     const r = await request(app).post('/api/orders').set(auth(c)).send({ bagId: bag.id, quantity: 1, paymentMethod: 'CASH' });
     expect(r.status).toBe(201);
     expect(r.body.order.pickupCode).toMatch(/^\d{4}$/);
-    expect(r.body.order.qr).toBe(`NEMA:${r.body.order.id}:${r.body.order.pickupCode}`);
+    expect(r.body.order.qr).toBe(`GOODIE:${r.body.order.id}:${r.body.order.pickupCode}`);
     expect(r.body.order.status).toBe('RESERVED');
     expect(r.body.order.total).toBe(2500);
 

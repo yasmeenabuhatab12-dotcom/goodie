@@ -15,7 +15,7 @@ const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStree
 /** `stack` lifts pins that share a location so each one stays tappable. */
 const pill = (label: string, dim: boolean, active: boolean, stack = 0) => L.divIcon({
   className: '',
-  html: `<div class="nema-pin-anchor"><div class="nema-pin ${dim ? 'is-dim' : ''} ${active ? 'is-active' : ''}" style="bottom:${7 + stack * 40}px">${label}</div></div>`,
+  html: `<div class="goodie-pin-anchor"><div class="goodie-pin ${dim ? 'is-dim' : ''} ${active ? 'is-active' : ''}" style="bottom:${7 + stack * 40}px">${label}</div></div>`,
   iconSize: [0, 0], iconAnchor: [0, 0],
 });
 
@@ -113,7 +113,7 @@ export function MiniMap({ lat, lng }: { lat: number; lng: number }) {
   );
 }
 
-const pinIcon = L.divIcon({ className: '', html: '<div class="nema-dot"></div>', iconSize: [28, 28], iconAnchor: [14, 28] });
+const pinIcon = L.divIcon({ className: '', html: '<div class="goodie-dot"></div>', iconSize: [28, 28], iconAnchor: [14, 28] });
 function PickEvents({ onPick }: { onPick: (p: [number, number]) => void }) { useMapEvents({ click: (e) => onPick([e.latlng.lat, e.latlng.lng]) }); return null; }
 function Recenter({ to }: { to: [number, number] }) {
   const map = useMapEvents({});

@@ -21,7 +21,7 @@ async function myVendor(userId: string) {
 async function myApprovedVendor(userId: string) {
   const v = await myVendor(userId);
   if (v.status === 'PENDING') throw forbidden('Your business is waiting for approval');
-  if (v.status === 'SUSPENDED') throw forbidden('Your business account is suspended. Please contact Ne\'ma support.');
+  if (v.status === 'SUSPENDED') throw forbidden('Your business account is suspended. Please contact Goodie support.');
   return v;
 }
 

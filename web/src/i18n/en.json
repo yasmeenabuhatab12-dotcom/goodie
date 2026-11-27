@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Ne'ma",
+    "name": "Goodie",
     "tagline": "Rescue good food, pay less",
     "loading": "Loading…",
     "retry": "Try again",
@@ -24,7 +24,7 @@
     "loginTitle": "Welcome back",
     "loginSub": "Log in with your phone number",
     "signupTitle": "Create your account",
-    "signupSub": "Join Ne'ma in under a minute",
+    "signupSub": "Join Goodie in under a minute",
     "name": "Name",
     "phone": "Phone number",
     "phoneHint": "e.g. 079 123 4567",
@@ -135,9 +135,9 @@
     "cash": "I accept cash at pickup",
     "submit": "Submit for review",
     "pendingTitle": "Your application is under review",
-    "pendingBody": "Thanks for joining Ne'ma! Our team will review your shop and activate your account soon.",
+    "pendingBody": "Thanks for joining Goodie! Our team will review your shop and activate your account soon.",
     "suspendedTitle": "Account suspended",
-    "suspendedBody": "Please contact the Ne'ma team to reactivate your account.",
+    "suspendedBody": "Please contact the Goodie team to reactivate your account.",
     "refresh": "Check status"
   },
   "vendor": {

@@ -3,5 +3,5 @@ import { createApp } from './app.js';
 import { startExpiryJob } from './jobs/expireCardReservations.js';
 
 const port = Number(process.env.PORT ?? 4000);
-createApp().listen(port, () => console.log(`Ne'ma API on http://localhost:${port}`));
+createApp().listen(port, () => console.log(`Goodie API on http://localhost:${port}`));
 startExpiryJob();

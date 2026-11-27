@@ -12,7 +12,7 @@ const prisma = new PrismaClient();
 const TZ = 'Asia/Amman';
 const jod = (n: number) => Math.round(n * 1000);
 
-export const PASSWORD = 'Nema2026!';
+export const PASSWORD = 'Goodie2026!';
 
 type V = {
   key: string; businessName: string; businessNameAr: string; category: Category; neighbourhood: Neighbourhood;
@@ -21,9 +21,9 @@ type V = {
 
 const vendors: V[] = [
   { key: 'zalatimo', businessName: 'Abu Salem Bakery', businessNameAr: 'مخبز أبو سالم', category: 'BAKERY', neighbourhood: 'JABAL_AMMAN', lat: 31.9522, lng: 35.9181, address: 'Rainbow Street, near the 1st Circle',
-    owner: { name: 'Salem Haddad', phone: '+962791000001', email: 'bakery@nema.test' } },
+    owner: { name: 'Salem Haddad', phone: '+962791000001', email: 'bakery@goodie.test' } },
   { key: 'kunafa', businessName: 'Al-Balad Kunafa House', businessNameAr: 'بيت الكنافة – البلد', category: 'SWEETS', neighbourhood: 'AL_BALAD', lat: 31.9516, lng: 35.9334, address: 'King Faisal Street, Downtown',
-    owner: { name: 'Rana Khalil', phone: '+962791000002', email: 'kunafa@nema.test' } },
+    owner: { name: 'Rana Khalil', phone: '+962791000002', email: 'kunafa@goodie.test' } },
   { key: 'abdoun-bakery', businessName: 'Abdoun Artisan Bakery', businessNameAr: 'مخبز عبدون الحرفي', category: 'BAKERY', neighbourhood: 'ABDOUN', lat: 31.9466, lng: 35.8826, address: 'Cairo Street, Abdoun Circle' },
   { key: 'sweifieh-shawarma', businessName: 'Shawarma Sweifieh', businessNameAr: 'شاورما الصويفية', category: 'RESTAURANT', neighbourhood: 'SWEIFIEH', lat: 31.9561, lng: 35.8613, address: 'Wakalat Street, Sweifieh' },
   { key: 'sweifieh-cafe', businessName: 'Bean & Olive Café', businessNameAr: 'مقهى البن والزيتون', category: 'CAFE', neighbourhood: 'SWEIFIEH', lat: 31.9549, lng: 35.8649, address: 'Ali Nasouh Al-Taher Street, Sweifieh' },
@@ -100,9 +100,9 @@ async function main() {
   await prisma.user.deleteMany();
 
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
-  await prisma.user.create({ data: { name: "Ne'ma Admin", phone: '+962790000000', email: 'admin@nema.test', role: 'ADMIN', passwordHash } });
-  await prisma.user.create({ data: { name: 'Lina Mansour', phone: '+962781000001', email: 'lina@nema.test', role: 'CUSTOMER', language: 'ar', passwordHash } });
-  await prisma.user.create({ data: { name: 'Omar Nasser', phone: '+962771000002', email: 'omar@nema.test', role: 'CUSTOMER', language: 'en', passwordHash } });
+  await prisma.user.create({ data: { name: "Goodie Admin", phone: '+962790000000', email: 'admin@goodie.test', role: 'ADMIN', passwordHash } });
+  await prisma.user.create({ data: { name: 'Lina Mansour', phone: '+962781000001', email: 'lina@goodie.test', role: 'CUSTOMER', language: 'ar', passwordHash } });
+  await prisma.user.create({ data: { name: 'Omar Nasser', phone: '+962771000002', email: 'omar@goodie.test', role: 'CUSTOMER', language: 'en', passwordHash } });
 
   const ids: Record<string, string> = {};
   for (const [i, v] of vendors.entries()) {

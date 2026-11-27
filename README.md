@@ -1,4 +1,4 @@
-# Ne'ma | نعمة
+# Goodie | قودي
 
 Surplus-food marketplace for Amman. Bakeries, sweet shops, restaurants, cafés, hotels and supermarkets sell unsold food as discounted **Surprise Bags**. Customers reserve in the app, pay cash at pickup, and show a 4-digit code / QR in store.
 
@@ -8,11 +8,11 @@ Surplus-food marketplace for Amman. Bakeries, sweet shops, restaurants, cafés, 
 
 ## Test logins
 
-All accounts use the password **`Nema2026!`**. You can type phone numbers in any format (`0791000001`, `+962 79 100 0001`, …).
+All accounts use the password **`Goodie2026!`**. You can type phone numbers in any format (`0791000001`, `+962 79 100 0001`, …).
 
 | Role | Name | Phone | Notes |
 |---|---|---|---|
-| Admin | Ne'ma Admin | `0790000000` | Opens on the vendor approvals page |
+| Admin | Goodie Admin | `0790000000` | Opens on the vendor approvals page |
 | Vendor | Salem Haddad | `0791000001` | **Abu Salem Bakery** (مخبز أبو سالم), Jabal Amman, approved |
 | Vendor | Rana Khalil | `0791000002` | **Al-Balad Kunafa House** (بيت الكنافة – البلد), Downtown, approved |
 | Customer | Lina Mansour | `0781000001` | Arabic UI |
@@ -51,11 +51,11 @@ Open http://localhost:5173. The web dev server proxies `/api` to the API.
 ### Tests
 
 ```bash
-npm test                 # API tests (vitest + supertest) against the nema_test database
+npm test                 # API tests (vitest + supertest) against the goodie_test database
 node e2e/dod.cjs         # browser walkthrough of the Stage 1 definition of done (needs API + web running, and Playwright)
 ```
 
-`npm test` needs a database called `nema_test` (configured in `server/.env.test`). It resets that database on every run.
+`npm test` needs a database called `goodie_test` (configured in `server/.env.test`). It resets that database on every run.
 
 ---
 
@@ -86,7 +86,7 @@ e2e/dod.cjs                 Playwright definition-of-done walkthrough
 | Reservations close 30 min before pickup ends | `POST /api/orders` + the `canReserve` flag on every bag |
 | Stock can never go below 0 | One conditional `UPDATE … WHERE quantityLeft >= n` inside a transaction (`server/src/routes/orders.ts`) |
 | Customer can cancel until 2 h before pickup starts | `POST /api/orders/:id/cancel` (restores stock) |
-| Unique 4-digit pickup code + QR | `server/src/lib/pickupCode.ts`: unique per vendor per pickup day among active orders, with a per-vendor advisory lock. QR payload is `NEMA:<orderId>:<code>` |
+| Unique 4-digit pickup code + QR | `server/src/lib/pickupCode.ts`: unique per vendor per pickup day among active orders, with a per-vendor advisory lock. QR payload is `GOODIE:<orderId>:<code>` |
 | Unpaid card holds expire after 10 min | `server/src/jobs/expireCardReservations.ts`. Card payments aren't built yet, so it never fires in Stage 1 |
 
 ## API overview
