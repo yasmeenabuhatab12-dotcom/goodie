@@ -2,6 +2,8 @@
 
 Surplus-food marketplace for Amman. Bakeries, sweet shops, restaurants, cafés, hotels and supermarkets sell unsold food as discounted **Surprise Bags**. Customers reserve in the app, pay cash at pickup, and show a 4-digit code / QR in store.
 
+**Live:** https://goodie-jo.vercel.app (Vercel + Neon Postgres, Frankfurt). Every push to `main` deploys automatically.
+
 **Stage 1 MVP**: phone + password auth, vendor onboarding with admin approval, bag management with one-tap "Post surplus now", customer list + map browsing, cash reservations with pickup code + QR, vendor pickup screen, customer order history. Arabic (RTL) is the default; English is one tap away.
 
 ---
@@ -106,6 +108,12 @@ All errors return `{ "error": { "code": "BAG_SOLD_OUT", "message": "Sorry, this 
 | GET | `/api/vendor/pickups/today` · POST `/api/vendor/pickups/lookup` | vendor |
 | POST | `/api/vendor/orders/:id/collect`, `/api/vendor/orders/:id/no-show` | vendor |
 | GET | `/api/admin/vendors?status=` · PATCH `/api/admin/vendors/:id/status` | admin |
+
+## Deployment (Vercel)
+
+- `vercel.json` builds with `npm run deploy:build`, which bundles the API into one serverless function (`api/index.mjs`), runs `prisma migrate deploy`, seeds demo data **only if the database is empty**, and builds the web app.
+- Environment variables: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (added by the Neon integration) and `JWT_SECRET`.
+- The card-hold expiry job doesn't run on serverless. It isn't needed until card payments exist (Stage 2 should use a Vercel Cron).
 
 ## Not in Stage 1
 
