@@ -1,0 +1,222 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+import { prisma } from '../src/lib/prisma.js';
+import { expireCardReservations } from '../src/jobs/expireCardReservations.js';
+import bcrypt from 'bcryptjs';
+
+const app = createApp();
+const H = 3_600_000;
+let n = 0;
+const phone = () => `+96278${String(Date.now() % 10000).padStart(4, '0')}${String(n++).padStart(3, '0')}`;
+
+async function signup(role: 'CUSTOMER' | 'VENDOR', extra: object = {}) {
+  const res = await request(app).post('/api/auth/signup').send({ name: 'Test User', phone: phone(), password: 'password123', role, ...extra });
+  expect(res.status).toBe(201);
+  return res.body.token as string;
+}
+const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
+
+let adminToken: string;
+let vendorToken: string;
+let vendorId: string;
+
+const bagBody = (o: object = {}) => ({
+  titleAr: 'كيس مخبوزات', titleEn: 'Bakery Bag', originalValue: 6000, price: 2500, quantity: 3,
+  pickupStart: new Date(Date.now() + 3 * H).toISOString(), pickupEnd: new Date(Date.now() + 5 * H).toISOString(), ...o,
+});
+
+beforeAll(async () => {
+  await prisma.user.create({ data: { name: 'Admin', phone: '+962790000999', role: 'ADMIN', passwordHash: await bcrypt.hash('adminpass1', 4) } });
+  adminToken = (await request(app).post('/api/auth/login').send({ phone: '0790000999', password: 'adminpass1' })).body.token;
+  vendorToken = await signup('VENDOR');
+});
+afterAll(async () => { await prisma.$disconnect(); });
+
+describe('auth', () => {
+  it('normalises Jordanian phones and rejects bad ones', async () => {
+    const bad = await request(app).post('/api/auth/signup').send({ name: 'X Y', phone: '12345', password: 'password123' });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error.code).toBe('VALIDATION_ERROR');
+    const res = await request(app).post('/api/auth/signup').send({ name: 'Rami', phone: '079 555 1234', password: 'password123' });
+    expect(res.body.user.phone).toBe('+962795551234');
+    expect(res.body.user.language).toBe('ar');
+    const dup = await request(app).post('/api/auth/signup').send({ name: 'Rami', phone: '+962795551234', password: 'password123' });
+    expect(dup.body.error.code).toBe('PHONE_TAKEN');
+  });
+  it('cannot self-register as admin', async () => {
+    const res = await request(app).post('/api/auth/signup').send({ name: 'Evil', phone: phone(), password: 'password123', role: 'ADMIN' });
+    expect(res.status).toBe(400);
+  });
+  it('OTP is a clearly-marked stub', async () => {
+    expect((await request(app).post('/api/auth/otp/send')).body.error.code).toBe('OTP_NOT_IMPLEMENTED');
+  });
+});
+
+describe('DoD 1: vendor signs up → admin approves → posts a bag', () => {
+  it('works end to end', async () => {
+    const created = await request(app).post('/api/vendor/profile').set(auth(vendorToken)).send({
+      businessName: 'Test Bakery', category: 'BAKERY', neighbourhood: 'ABDOUN', lat: 31.946, lng: 35.882, address: 'Cairo Street, Abdoun',
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.vendor.status).toBe('PENDING');
+    vendorId = created.body.vendor.id;
+
+    const early = await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody());
+    expect(early.status).toBe(403);
+
+    const pending = await request(app).get('/api/admin/vendors?status=PENDING').set(auth(adminToken));
+    expect(pending.body.vendors.map((v: any) => v.id)).toContain(vendorId);
+    const notAdmin = await request(app).get('/api/admin/vendors').set(auth(vendorToken));
+    expect(notAdmin.status).toBe(403);
+
+    const ok = await request(app).patch(`/api/admin/vendors/${vendorId}/status`).set(auth(adminToken)).send({ status: 'APPROVED' });
+    expect(ok.body.vendor.status).toBe('APPROVED');
+
+    const bag = await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody());
+    expect(bag.status).toBe(201);
+    expect(bag.body.bag.quantityLeft).toBe(3);
+
+    const list = await request(app).get('/api/bags?neighbourhood=ABDOUN&availableNow=true');
+    expect(list.body.bags.map((b: any) => b.id)).toContain(bag.body.bag.id);
+  });
+
+  it('rejects price above 50% of value', async () => {
+    const res = await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody({ originalValue: 4000, price: 2001 }));
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('PRICE_TOO_HIGH');
+    const edge = await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody({ originalValue: 4000, price: 2000 }));
+    expect(edge.status).toBe(201);
+  });
+
+  it('quick-add posts a bag with defaults', async () => {
+    const res = await request(app).post('/api/vendor/bags/quick').set(auth(vendorToken)).send({});
+    expect(res.status).toBe(201);
+    expect(res.body.bag.price * 2).toBeLessThanOrEqual(res.body.bag.originalValue);
+    expect(new Date(res.body.bag.pickupEnd).getTime()).toBeGreaterThan(Date.now() + 30 * 60_000);
+  });
+
+  it('can pause a bag, which hides it from customers', async () => {
+    const bag = (await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody())).body.bag;
+    await request(app).patch(`/api/vendor/bags/${bag.id}/active`).set(auth(vendorToken)).send({ isActive: false });
+    const list = await request(app).get('/api/bags');
+    expect(list.body.bags.map((b: any) => b.id)).not.toContain(bag.id);
+  });
+});
+
+describe('ordering rules', () => {
+  it('DoD 2+4: reserve gets a 4-digit code; vendor enters it → COLLECTED', async () => {
+    const bag = (await request(app).post('/api/vendor/bags').set(auth(vendorToken))
+      .send(bagBody({ pickupStart: new Date(Date.now() - H).toISOString(), pickupEnd: new Date(Date.now() + 2 * H).toISOString() }))).body.bag;
+    const c = await signup('CUSTOMER');
+    const r = await request(app).post('/api/orders').set(auth(c)).send({ bagId: bag.id, quantity: 1, paymentMethod: 'CASH' });
+    expect(r.status).toBe(201);
+    expect(r.body.order.pickupCode).toMatch(/^\d{4}$/);
+    expect(r.body.order.qr).toBe(`NEMA:${r.body.order.id}:${r.body.order.pickupCode}`);
+    expect(r.body.order.status).toBe('RESERVED');
+    expect(r.body.order.total).toBe(2500);
+
+    const look = await request(app).post('/api/vendor/pickups/lookup').set(auth(vendorToken)).send({ code: r.body.order.pickupCode });
+    expect(look.body.order.id).toBe(r.body.order.id);
+    const scan = await request(app).post('/api/vendor/pickups/lookup').set(auth(vendorToken)).send({ code: r.body.order.qr });
+    expect(scan.body.order.id).toBe(r.body.order.id);
+
+    const col = await request(app).post(`/api/vendor/orders/${r.body.order.id}/collect`).set(auth(vendorToken));
+    expect(col.body.order.status).toBe('COLLECTED');
+    const again = await request(app).post(`/api/vendor/orders/${r.body.order.id}/collect`).set(auth(vendorToken));
+    expect(again.body.error.code).toBe('ALREADY_COLLECTED');
+
+    const mine = await request(app).get('/api/orders/mine').set(auth(c));
+    expect(mine.body.orders[0].status).toBe('COLLECTED');
+  });
+
+  it('DoD 3: two customers reserving the last bag at once → exactly one succeeds', async () => {
+    for (let round = 0; round < 5; round++) {
+      const bag = (await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody({ quantity: 1 }))).body.bag;
+      const [a, b] = await Promise.all([signup('CUSTOMER'), signup('CUSTOMER')]);
+      const results = await Promise.all([a, b].map((t) => request(app).post('/api/orders').set(auth(t)).send({ bagId: bag.id })));
+      const statuses = results.map((r) => r.status).sort();
+      expect(statuses).toEqual([201, 409]);
+      expect(results.find((r) => r.status === 409)!.body.error.code).toBe('BAG_SOLD_OUT');
+      const fresh = await prisma.bag.findUniqueOrThrow({ where: { id: bag.id } });
+      expect(fresh.quantityLeft).toBe(0);
+    }
+  });
+
+  it('10 customers racing for 3 bags → exactly 3 orders, quantityLeft 0, unique codes', async () => {
+    const bag = (await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody({ quantity: 3 }))).body.bag;
+    const tokens = await Promise.all(Array.from({ length: 10 }, () => signup('CUSTOMER')));
+    const results = await Promise.all(tokens.map((t) => request(app).post('/api/orders').set(auth(t)).send({ bagId: bag.id })));
+    const ok = results.filter((r) => r.status === 201);
+    expect(ok).toHaveLength(3);
+    expect(new Set(ok.map((r) => r.body.order.pickupCode)).size).toBe(3);
+    expect((await prisma.bag.findUniqueOrThrow({ where: { id: bag.id } })).quantityLeft).toBe(0);
+  });
+
+  it('reservations close 30 minutes before pickupEnd', async () => {
+    const bag = await prisma.bag.create({ data: {
+      vendorId, titleAr: 'x', titleEn: 'x', category: 'BAKERY', originalValue: 4000, price: 1500, quantity: 2, quantityLeft: 2,
+      pickupStart: new Date(Date.now() - H), pickupEnd: new Date(Date.now() + 20 * 60_000),
+    } });
+    const c = await signup('CUSTOMER');
+    const r = await request(app).post('/api/orders').set(auth(c)).send({ bagId: bag.id });
+    expect(r.body.error.code).toBe('RESERVATIONS_CLOSED');
+    const listed = await request(app).get('/api/bags?availableNow=true');
+    expect(listed.body.bags.map((b: any) => b.id)).not.toContain(bag.id);
+  });
+
+  it('cancel allowed >2h before pickupStart (restores quantity), refused after', async () => {
+    const bag = (await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody({ quantity: 2 }))).body.bag; // starts in 3h
+    const c = await signup('CUSTOMER');
+    const o = (await request(app).post('/api/orders').set(auth(c)).send({ bagId: bag.id })).body.order;
+    const cancel = await request(app).post(`/api/orders/${o.id}/cancel`).set(auth(c));
+    expect(cancel.body.order.status).toBe('CANCELLED');
+    expect((await prisma.bag.findUniqueOrThrow({ where: { id: bag.id } })).quantityLeft).toBe(2);
+
+    const soon = (await request(app).post('/api/vendor/bags').set(auth(vendorToken))
+      .send(bagBody({ pickupStart: new Date(Date.now() + H).toISOString(), pickupEnd: new Date(Date.now() + 3 * H).toISOString() }))).body.bag;
+    const o2 = (await request(app).post('/api/orders').set(auth(c)).send({ bagId: soon.id })).body.order;
+    const late = await request(app).post(`/api/orders/${o2.id}/cancel`).set(auth(c));
+    expect(late.body.error.code).toBe('CANCEL_WINDOW_PASSED');
+  });
+
+  it('no-show only after pickup starts; other customers cannot see my order', async () => {
+    const bag = (await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody())).body.bag;
+    const c = await signup('CUSTOMER');
+    const o = (await request(app).post('/api/orders').set(auth(c)).send({ bagId: bag.id })).body.order;
+    const early = await request(app).post(`/api/vendor/orders/${o.id}/no-show`).set(auth(vendorToken));
+    expect(early.body.error.code).toBe('PICKUP_NOT_STARTED');
+    const other = await signup('CUSTOMER');
+    expect((await request(app).get(`/api/orders/${o.id}`).set(auth(other))).status).toBe(404);
+  });
+
+  it('vendor cannot lower quantity below already-reserved', async () => {
+    const bag = (await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody({ quantity: 3 }))).body.bag;
+    const c = await signup('CUSTOMER');
+    await request(app).post('/api/orders').set(auth(c)).send({ bagId: bag.id, quantity: 2 });
+    const bad = await request(app).patch(`/api/vendor/bags/${bag.id}`).set(auth(vendorToken)).send({ quantity: 1 });
+    expect(bad.body.error.code).toBe('QUANTITY_BELOW_RESERVED');
+    const ok = await request(app).patch(`/api/vendor/bags/${bag.id}`).set(auth(vendorToken)).send({ quantity: 5 });
+    expect(ok.body.bag.quantityLeft).toBe(3);
+  });
+
+  it('card payment is not available yet; expiry job restores quantity for expired card holds', async () => {
+    const bag = (await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody({ quantity: 2 }))).body.bag;
+    const c = await signup('CUSTOMER');
+    const r = await request(app).post('/api/orders').set(auth(c)).send({ bagId: bag.id, paymentMethod: 'CARD' });
+    expect(r.body.error.code).toBe('CARD_NOT_AVAILABLE');
+    // Simulate a Stage-2 card hold that expired
+    const user = await prisma.user.findFirstOrThrow({ where: { role: 'CUSTOMER' } });
+    await prisma.bag.update({ where: { id: bag.id }, data: { quantityLeft: 1 } });
+    await prisma.order.create({ data: { bagId: bag.id, customerId: user.id, quantity: 1, total: 2500, paymentMethod: 'CARD', pickupCode: '9999', expiresAt: new Date(Date.now() - 1000) } });
+    expect(await expireCardReservations()).toBe(1);
+    expect((await prisma.bag.findUniqueOrThrow({ where: { id: bag.id } })).quantityLeft).toBe(2);
+  });
+
+  it('returns clear JSON errors', async () => {
+    expect((await request(app).get('/api/nope')).body.error.code).toBe('NOT_FOUND');
+    expect((await request(app).post('/api/orders').send({})).body.error.code).toBe('UNAUTHORIZED');
+    const bad = await request(app).post('/api/auth/login').set('content-type', 'application/json').send('{bad');
+    expect(bad.body.error.code).toBe('BAD_JSON');
+  });
+});

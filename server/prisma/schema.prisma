@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  VENDOR
+  ADMIN
+}
+
+enum Language {
+  ar
+  en
+}
+
+enum VendorStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+}
+
+enum Category {
+  BAKERY
+  SWEETS
+  RESTAURANT
+  CAFE
+  HOTEL
+  SUPERMARKET
+}
+
+enum Neighbourhood {
+  ABDOUN
+  SWEIFIEH
+  JABAL_AMMAN
+  SHMEISANI
+  ABDALI
+  KHALDA
+  TLA_AL_ALI
+  JUBEIHA
+  AL_BALAD
+  DABOUQ
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
+enum OrderStatus {
+  RESERVED
+  PAID
+  COLLECTED
+  NO_SHOW
+  CANCELLED
+  REFUNDED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  phone        String   @unique // +9627XXXXXXXX
+  email        String?  @unique
+  passwordHash String
+  role         Role     @default(CUSTOMER)
+  language     Language @default(ar)
+  createdAt    DateTime @default(now())
+
+  vendor Vendor?
+  orders Order[]
+}
+
+model Vendor {
+  id             String        @id @default(cuid())
+  userId         String        @unique
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName   String
+  businessNameAr String?
+  category       Category
+  neighbourhood  Neighbourhood
+  lat            Float
+  lng            Float
+  address        String
+  logoUrl        String?
+  status         VendorStatus  @default(PENDING)
+  cashEnabled    Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+
+  bags Bag[]
+
+  @@index([status])
+}
+
+model Bag {
+  id            String   @id @default(cuid())
+  vendorId      String
+  vendor        Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  titleAr       String
+  titleEn       String
+  descriptionAr String?
+  descriptionEn String?
+  category      Category
+  /// Money is stored in fils (1 JOD = 1000 fils)
+  originalValue Int
+  price         Int
+  quantity      Int
+  quantityLeft  Int
+  pickupStart   DateTime
+  pickupEnd     DateTime
+  allergens     String[] @default([])
+  dietaryTags   String[] @default([])
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  orders Order[]
+
+  @@index([isActive, pickupEnd])
+  @@index([vendorId])
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  bagId         String
+  bag           Bag           @relation(fields: [bagId], references: [id])
+  customerId    String
+  customer      User          @relation(fields: [customerId], references: [id])
+  quantity      Int
+  /// fils
+  total         Int
+  paymentMethod PaymentMethod
+  status        OrderStatus   @default(RESERVED)
+  pickupCode    String        @db.Char(4)
+  /// Only set for unpaid CARD reservations (auto-cancel after 10 min)
+  expiresAt     DateTime?
+  collectedAt   DateTime?
+  cancelledAt   DateTime?
+  createdAt     DateTime      @default(now())
+
+  review Review?
+
+  @@index([bagId])
+  @@index([customerId])
+  @@index([pickupCode])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id])
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+}
