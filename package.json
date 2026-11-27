@@ -11,6 +11,7 @@
     "db:seed": "npm run db:seed -w server",
     "test": "npm test -w server",
     "build": "npm run build -w web",
-    "e2e": "node e2e/dod.cjs"
+    "e2e": "node e2e/dod.cjs",
+    "vercel-build": "npm run vercel-build -w server && npm run build -w web"
   }
 }

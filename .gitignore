@@ -4,3 +4,4 @@ dist
 *.log
 web/dev-dist
 e2e-output
+server/dist
