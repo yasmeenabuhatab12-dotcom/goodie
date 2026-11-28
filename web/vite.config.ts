@@ -12,7 +12,7 @@ export default defineConfig({
         name: "Goodie | قوتي",
         short_name: 'قوتي',
         description: 'Rescue surplus food from Amman bakeries, restaurants and cafés at half price or less.',
-        lang: 'ar', dir: 'rtl', start_url: '/', display: 'standalone',
+        lang: 'ar', dir: 'rtl', start_url: '/explore', display: 'standalone',
         background_color: '#FBF6EC', theme_color: '#5A2D94',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

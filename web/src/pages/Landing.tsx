@@ -7,6 +7,8 @@ import { CategoryArt, CategoryIcon, CATEGORY_STYLE } from '../components/Categor
 import { LangToggle } from '../components/Layout';
 import { api } from '../api/client';
 import { useAsync } from '../lib/useAsync';
+import { useAuth } from '../auth/AuthContext';
+import { homeFor } from '../lib/home';
 
 const n = (x: number) => new Intl.NumberFormat('en').format(x);
 
@@ -70,6 +72,7 @@ export default function Landing() {
   const c = LANDING[lang];
   const impact = useAsync(() => api<{ bagsRescued: number; moneySaved: number; co2eKg: number; partnerShops: number }>('/stats/impact'), []);
   const container = 'mx-auto w-full max-w-6xl px-4 sm:px-6';
+  const { user } = useAuth();
 
   return (
     <div className="min-h-[100dvh] bg-white text-ink">
@@ -85,8 +88,12 @@ export default function Landing() {
           </nav>
           <div className="flex items-center gap-2">
             <LangToggle />
-            <Link to="/login" className="hidden min-h-[40px] items-center rounded-full px-4 font-semibold text-brand-700 hover:bg-brand-50 sm:flex">{c.nav.login}</Link>
-            <Link to="/signup" className="flex min-h-[40px] items-center rounded-full bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800" data-testid="landing-start">{c.nav.start}</Link>
+            {user ? (
+              <Link to={homeFor(user.role)} className="flex min-h-[40px] items-center rounded-full bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800" data-testid="landing-open">{c.app.cta}</Link>
+            ) : (<>
+              <Link to="/login" className="hidden min-h-[40px] items-center rounded-full px-4 font-semibold text-brand-700 hover:bg-brand-50 sm:flex">{c.nav.login}</Link>
+              <Link to="/signup" className="flex min-h-[40px] items-center rounded-full bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800" data-testid="landing-start">{c.nav.start}</Link>
+            </>)}
           </div>
         </div>
       </header>

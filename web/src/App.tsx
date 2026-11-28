@@ -20,13 +20,12 @@ import ShopPage from './pages/customer/ShopPage';
 import { Faq, HowItWorks, Partners, Privacy, Terms } from './pages/info/InfoPages';
 import Landing from './pages/Landing';
 
-export const homeFor = (role?: Role) => (role === 'VENDOR' ? '/vendor' : role === 'ADMIN' ? '/admin' : '/explore');
+import { homeFor } from './lib/home';
+export { homeFor };
 
-/** "/": marketing homepage for visitors; signed-in users go straight to their home screen. */
+/** "/": the marketing homepage, for everyone. (The installed app opens at /explore — see manifest start_url.) */
 function Home() {
-  const { user, ready } = useAuth();
-  if (!ready) return <div className="grid min-h-[100dvh] place-items-center text-brand-700"><Spinner /></div>;
-  return user ? <Navigate to={homeFor(user.role)} replace /> : <Landing />;
+  return <Landing />;
 }
 
 function Guard({ role, children }: { role: Role; children: ReactNode }) {
