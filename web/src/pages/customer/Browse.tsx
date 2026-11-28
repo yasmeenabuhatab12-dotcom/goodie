@@ -7,6 +7,7 @@ import { useAsync } from '../../lib/useAsync';
 import { BagCard } from '../../components/BagCard';
 import { Button, Chip, EmptyState, ErrorState, ListSkeleton, Spinner, inputCls } from '../../components/ui';
 import { IconBag, IconList, IconLocate, IconMap } from '../../components/Icons';
+import { CategoryIcon } from '../../components/CategoryIcon';
 
 const BagMap = lazy(() => import('../../components/BagMap').then((m) => ({ default: m.BagMap })));
 
@@ -70,7 +71,7 @@ export default function Browse() {
       </div>
       <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         <Chip active={!cat} onClick={() => update('cat', null)}>{t('browse.all')}</Chip>
-        {CATEGORIES.map((c) => <Chip key={c} active={cat === c} onClick={() => update('cat', cat === c ? null : c)}>{t(`category.${c}`)}</Chip>)}
+        {CATEGORIES.map((c) => <Chip key={c} active={cat === c} onClick={() => update('cat', cat === c ? null : c)}><span className="flex items-center gap-1.5"><CategoryIcon category={c} size={18} />{t(`category.${c}`)}</span></Chip>)}
       </div>
 
       <div className="mt-2 flex items-center justify-between text-sm text-ink-soft">

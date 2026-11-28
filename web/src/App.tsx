@@ -14,6 +14,9 @@ import VendorHome from './pages/vendor/VendorHome';
 import BagForm from './pages/vendor/BagForm';
 import TodaysPickups from './pages/vendor/TodaysPickups';
 import VendorApprovals from './pages/admin/VendorApprovals';
+import VendorReview from './pages/admin/VendorReview';
+import ShopProfile from './pages/vendor/ShopProfile';
+import ShopPage from './pages/customer/ShopPage';
 
 export const homeFor = (role?: Role) => (role === 'VENDOR' ? '/vendor' : role === 'ADMIN' ? '/admin' : '/');
 
@@ -41,6 +44,9 @@ export default function App() {
         <Route path="/vendor/bags/:id/edit" element={<Guard role="VENDOR"><BagForm /></Guard>} />
         <Route path="/vendor/pickups" element={<Guard role="VENDOR"><TodaysPickups /></Guard>} />
         <Route path="/admin" element={<Guard role="ADMIN"><VendorApprovals /></Guard>} />
+        <Route path="/admin/vendors/:id" element={<Guard role="ADMIN"><VendorReview /></Guard>} />
+        <Route path="/vendor/profile" element={<Guard role="VENDOR"><ShopProfile /></Guard>} />
+        <Route path="/shops/:id" element={<ShopPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

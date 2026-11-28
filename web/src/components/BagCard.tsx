@@ -20,7 +20,7 @@ export function BagCard({ bag }: { bag: Bag }) {
     <Link to={`/bags/${bag.id}`} data-testid="bag-card"
       className={`block rounded-card bg-white p-4 shadow-card transition active:scale-[.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 ${bag.canReserve ? '' : 'opacity-70'}`}>
       <div className="flex items-start gap-3">
-        <VendorAvatar name={vendorName(v)} logoUrl={v.logoUrl} />
+        <VendorAvatar name={vendorName(v)} logoUrl={v.logoUrl} category={v.category} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-ink-soft">{vendorName(v)}</p>
           <h3 className="mt-0.5 line-clamp-2 font-bold leading-snug text-ink">{bagTitle(bag)}</h3>

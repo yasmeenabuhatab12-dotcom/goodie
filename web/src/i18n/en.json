@@ -18,7 +18,8 @@
     "pickups": "Pickups",
     "admin": "Admin",
     "logout": "Log out",
-    "login": "Log in"
+    "login": "Log in",
+    "shop": "My shop"
   },
   "auth": {
     "loginTitle": "Welcome back",
@@ -205,7 +206,8 @@
     "emptyTitle": "No new applications",
     "emptyBody": "All vendors have been reviewed.",
     "owner": "Owner",
-    "submitted": "Submitted"
+    "submitted": "Submitted",
+    "review": "Review details"
   },
   "category": {
     "BAKERY": "Bakeries",
@@ -279,5 +281,38 @@
     "phoneInvalid": "Enter a Jordanian mobile number, e.g. 079 123 4567",
     "passwordShort": "Password must be at least 8 characters",
     "required": "This field is required"
+  },
+  "profile": {
+    "edit": "Edit shop details",
+    "viewPublic": "See your shop page as customers see it",
+    "saved": "Changes saved ✓",
+    "logoUrl": "Shop logo link (optional)",
+    "logoHint": "Without a logo we'll show your food-type icon"
+  },
+  "review": {
+    "cash": "Cash at pickup",
+    "yes": "Yes",
+    "no": "No",
+    "call": "Call",
+    "location": "Location",
+    "openMap": "Open on map",
+    "activity": "Activity",
+    "bagsPosted": "Bags posted",
+    "bagsLive": "Live now",
+    "orders": "Orders",
+    "noShowRate": "No-show rate",
+    "revenue": "Collected sales",
+    "recentBags": "Recent bags",
+    "noBags": "This shop hasn't posted any bags yet.",
+    "suspendConfirm": "Suspending this shop hides its bags from customers. Are you sure?",
+    "approved": "Shop approved ✓",
+    "suspended": "Shop suspended"
+  },
+  "shop": {
+    "bags": "This shop's bags",
+    "noBags": "No bags available right now",
+    "noBagsBody": "Check back later — shops add bags throughout the day.",
+    "rescued_one": "Rescued 1 bag from waste",
+    "rescued_other": "Rescued {{count}} bags from waste"
   }
 }

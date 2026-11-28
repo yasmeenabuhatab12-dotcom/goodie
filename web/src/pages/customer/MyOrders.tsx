@@ -13,7 +13,7 @@ function OrderRow({ o }: { o: Order }) {
   const active = o.status === 'RESERVED' || o.status === 'PAID';
   return (
     <Link to={`/orders/${o.id}`} data-testid="order-row" className="flex items-center gap-3 rounded-card bg-white p-4 shadow-card">
-      <VendorAvatar name={vendorName(v)} logoUrl={v.logoUrl} size={48} />
+      <VendorAvatar name={vendorName(v)} logoUrl={v.logoUrl} category={v.category} size={48} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-bold">{bagTitle(b)} {o.quantity > 1 && `× ${o.quantity}`}</p>
         <p className="truncate text-sm text-ink-soft">{vendorName(v)}</p>

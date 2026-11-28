@@ -4,7 +4,7 @@ import { prisma } from '../lib/prisma.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { notFound } from '../lib/errors.js';
-import { publicVendor } from '../lib/serialize.js';
+import { publicVendor, serializeBag } from '../lib/serialize.js';
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth, requireRole('ADMIN'));
@@ -17,6 +17,48 @@ adminRouter.get('/vendors', validate(z.object({ status: z.enum(['PENDING', 'APPR
     });
     res.json({
       vendors: vendors.map((v) => ({ ...publicVendor(v), createdAt: v.createdAt, owner: { name: v.user.name, phone: v.user.phone, email: v.user.email } })),
+    });
+  } catch (e) { next(e); }
+});
+
+/** Counts per status, for the tab badges. */
+adminRouter.get('/vendors/counts', async (_req, res, next) => {
+  try {
+    const rows = await prisma.vendor.groupBy({ by: ['status'], _count: { _all: true } });
+    const counts = { PENDING: 0, APPROVED: 0, SUSPENDED: 0 } as Record<string, number>;
+    for (const r of rows) counts[r.status] = r._count._all;
+    res.json({ counts });
+  } catch (e) { next(e); }
+});
+
+/** Full review page for one vendor: profile, owner contact, stats, recent bags. */
+adminRouter.get('/vendors/:id', async (req, res, next) => {
+  try {
+    const v = await prisma.vendor.findUnique({ where: { id: String(req.params.id) }, include: { user: true } });
+    if (!v) throw notFound('VENDOR_NOT_FOUND', 'Vendor not found');
+    const [bagsTotal, bagsActive, byStatus, recentBags] = await Promise.all([
+      prisma.bag.count({ where: { vendorId: v.id } }),
+      prisma.bag.count({ where: { vendorId: v.id, isActive: true, pickupEnd: { gt: new Date() } } }),
+      prisma.order.groupBy({ by: ['status'], where: { bag: { vendorId: v.id } }, _count: { _all: true }, _sum: { total: true } }),
+      prisma.bag.findMany({ where: { vendorId: v.id }, orderBy: { createdAt: 'desc' }, take: 10 }),
+    ]);
+    const orders = Object.fromEntries(byStatus.map((r) => [r.status, r._count._all])) as Record<string, number>;
+    const collectedRevenue = byStatus.find((r) => r.status === 'COLLECTED')?._sum.total ?? 0;
+    const finished = (orders.COLLECTED ?? 0) + (orders.NO_SHOW ?? 0);
+    res.json({
+      vendor: {
+        ...publicVendor(v), createdAt: v.createdAt,
+        owner: { name: v.user.name, phone: v.user.phone, email: v.user.email, joinedAt: v.user.createdAt },
+      },
+      stats: {
+        bagsTotal, bagsActive,
+        ordersTotal: byStatus.reduce((a, r) => a + r._count._all, 0),
+        collected: orders.COLLECTED ?? 0, noShow: orders.NO_SHOW ?? 0, cancelled: orders.CANCELLED ?? 0,
+        reserved: (orders.RESERVED ?? 0) + (orders.PAID ?? 0),
+        noShowRate: finished ? Math.round(((orders.NO_SHOW ?? 0) / finished) * 100) : null,
+        collectedRevenue, // fils
+      },
+      recentBags: recentBags.map((b) => serializeBag(b)),
     });
   } catch (e) { next(e); }
 });

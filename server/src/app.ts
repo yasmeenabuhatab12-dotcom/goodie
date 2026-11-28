@@ -5,6 +5,7 @@ import { bagsRouter } from './routes/bags.js';
 import { ordersRouter } from './routes/orders.js';
 import { vendorRouter } from './routes/vendor.js';
 import { adminRouter } from './routes/admin.js';
+import { vendorsRouter } from './routes/vendors.js';
 import { optionalAuth } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 
@@ -19,6 +20,7 @@ export function createApp() {
   app.use('/api/orders', ordersRouter);
   app.use('/api/vendor', vendorRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/vendors', vendorsRouter);
   app.use('/api', notFoundHandler);
   app.use(errorHandler);
   return app;

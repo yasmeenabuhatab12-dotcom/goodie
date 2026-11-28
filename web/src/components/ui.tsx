@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import { jod } from '../lib/format';
+import type { Category } from '../api/types';
+import { CategoryBadge } from './CategoryIcon';
 
 export function Button({ variant = 'primary', size = 'lg', loading, className = '', children, ...p }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'accent' | 'outline' | 'ghost' | 'danger'; size?: 'lg' | 'md' | 'sm'; loading?: boolean }) {
@@ -94,8 +96,9 @@ export function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'gree
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${c}`}>{children}</span>;
 }
 
-export function VendorAvatar({ name, logoUrl, size = 56 }: { name: string; logoUrl?: string | null; size?: number }) {
+export function VendorAvatar({ name, logoUrl, size = 56, category }: { name: string; logoUrl?: string | null; size?: number; category?: Category }) {
   const [broken, setBroken] = useState(false);
+  if ((!logoUrl || broken) && category) return <CategoryBadge category={category} size={size} />;
   const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
   if (logoUrl && !broken) return <img src={logoUrl} alt="" onError={() => setBroken(true)} className="shrink-0 rounded-2xl object-cover" style={{ width: size, height: size }} />;
   return <div aria-hidden className="grid shrink-0 place-items-center rounded-2xl bg-brand-100 font-bold text-brand-800" style={{ width: size, height: size, fontSize: size / 2.6 }}>{initials}</div>;

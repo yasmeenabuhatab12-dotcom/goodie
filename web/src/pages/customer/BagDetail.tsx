@@ -46,9 +46,9 @@ export default function BagDetail() {
     <div className="pb-40">
       <div className="bg-brand-700 px-4 pb-6 pt-5 text-white">
         <div className="flex items-center gap-3">
-          <VendorAvatar name={vendorName(v)} logoUrl={v.logoUrl} size={64} />
+          <VendorAvatar name={vendorName(v)} logoUrl={v.logoUrl} category={v.category} size={64} />
           <div className="min-w-0">
-            <p className="truncate text-brand-100">{vendorName(v)}</p>
+            <Link to={`/shops/${v.id}`} className="block truncate text-brand-100 underline decoration-brand-200/50 underline-offset-4" data-testid="shop-link">{vendorName(v)}</Link>
             <h1 className="text-xl font-bold leading-snug">{bagTitle(b)}</h1>
             <p className="text-sm text-brand-100">{t(`category.${b.category}`)} · {t(`hood.${v.neighbourhood}`)}</p>
           </div>

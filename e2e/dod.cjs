@@ -58,8 +58,10 @@ async function overflowCheck(page, label) {
     const wide = [...document.querySelectorAll('body *')].filter((el) => {
       const b = el.getBoundingClientRect();
       if (!b.width || el.closest('.leaflet-container')) return false;
-      const ox = getComputedStyle(el.parentElement || el).overflowX;
-      if (el.parentElement && ['auto', 'scroll', 'hidden'].includes(ox)) return false; // inside a scroller
+      // ignore anything inside a horizontal scroller (e.g. the category chip row)
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(p).overflowX)) return false;
+      }
       return b.right > w + 1 || b.left < -1;
     }).slice(0, 3).map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`);
     return { scrollW: document.documentElement.scrollWidth, w, wide, dir: document.documentElement.dir };
@@ -90,7 +92,7 @@ async function overflowCheck(page, label) {
     await v.selectOption('select[name=neighbourhood]', 'ABDOUN');
     await v.fill('input[name=address]', 'شارع القاهرة، دوار عبدون');
     await v.screenshot({ path: `${OUT}/01-vendor-onboarding-ar.png`, fullPage: true });
-    await v.click('[data-testid=submit-onboarding]');
+    await v.click('[data-testid=submit-shop]');
     await v.waitForSelector('[data-testid=check-status]');
     await v.screenshot({ path: `${OUT}/02-vendor-pending-ar.png` });
 
@@ -100,8 +102,11 @@ async function overflowCheck(page, label) {
     const card = a.locator('[data-testid=admin-vendor]', { hasText: vendorNameAr });
     await card.waitFor();
     await a.screenshot({ path: `${OUT}/03-admin-pending-ar.png` });
-    await card.locator('[data-testid=approve]').click();
-    await card.waitFor({ state: 'detached' });
+    await card.locator('[data-testid=open-review]').click();
+    await a.waitForSelector('[data-testid=review-name]');
+    await a.screenshot({ path: `${OUT}/03b-admin-review-ar.png`, fullPage: true });
+    await a.click('[data-testid=review-approve]');
+    await a.waitForSelector('[data-testid=review-suspend]');
 
     await v.click('[data-testid=check-status]');
     await v.waitForSelector('[data-testid=post-now]');
@@ -210,10 +215,10 @@ async function overflowCheck(page, label) {
   try {
     const anyBag = (await (await fetch(`${API}/bags`)).json()).bags[0];
     const roles = [
-      { phone: null, pages: ['/', '/?view=map', `/bags/${anyBag.id}`, '/login', '/signup'] },
+      { phone: null, pages: ['/', '/?view=map', `/bags/${anyBag.id}`, `/shops/${anyBag.vendorId}`, '/login', '/signup'] },
       { phone: '0781000001', pages: ['/orders', '/?hood=DABOUQ&cat=HOTEL'] },
-      { phone: '0791000001', pages: ['/vendor', '/vendor/bags/new', '/vendor/pickups'] },
-      { phone: '0790000000', pages: ['/admin'] },
+      { phone: '0791000001', pages: ['/vendor', '/vendor/bags/new', '/vendor/pickups', '/vendor/profile'] },
+      { phone: '0790000000', pages: ['/admin', '/admin?tab=APPROVED', `/admin/vendors/${anyBag.vendorId}`] },
     ];
     for (const lang of ['ar', 'en']) {
       for (const r of roles) {

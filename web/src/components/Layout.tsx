@@ -2,6 +2,7 @@ import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthContext';
 import { IconBag, IconReceipt, IconSearch, IconScan, IconShield, IconUser } from './Icons';
+import { CategoryIcon } from './CategoryIcon';
 import type { ReactNode } from 'react';
 
 export function Logo() {
@@ -37,12 +38,13 @@ function Tab({ to, icon, label, end }: { to: string; icon: ReactNode; label: str
 
 export function Layout() {
   const { t } = useTranslation();
-  const { user, logout } = useAuth();
+  const { user, vendor, logout } = useAuth();
   const nav = useNavigate();
   const tabs =
     user?.role === 'VENDOR' ? [
       { to: '/vendor', icon: <IconBag />, label: t('nav.bags'), end: true },
       { to: '/vendor/pickups', icon: <IconScan />, label: t('nav.pickups') },
+      { to: '/vendor/profile', icon: <CategoryIcon category={vendor?.category ?? 'BAKERY'} size={22} />, label: t('nav.shop') },
     ] : user?.role === 'ADMIN' ? [
       { to: '/admin', icon: <IconShield />, label: t('nav.admin') },
       { to: '/', icon: <IconSearch />, label: t('nav.browse'), end: true },

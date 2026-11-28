@@ -35,7 +35,7 @@ const profileSchema = z.object({
   lat: z.number().min(31.75, 'Location must be in Amman').max(32.15, 'Location must be in Amman'),
   lng: z.number().min(35.7, 'Location must be in Amman').max(36.15, 'Location must be in Amman'),
   address: z.string().trim().min(5, 'Please add a street address or landmark').max(200),
-  logoUrl: z.string().url().optional().or(z.literal('').transform(() => undefined)),
+  logoUrl: z.string().url('Logo must be a web link').nullable().optional().or(z.literal('').transform(() => null)),
   cashEnabled: z.boolean().default(true),
 });
 

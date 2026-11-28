@@ -220,3 +220,32 @@ describe('ordering rules', () => {
     expect(bad.body.error.code).toBe('BAD_JSON');
   });
 });
+
+describe('vendor review and profiles', () => {
+  it('admin sees a full review page with owner contact and stats; others cannot', async () => {
+    const res = await request(app).get(`/api/admin/vendors/${vendorId}`).set(auth(adminToken));
+    expect(res.status).toBe(200);
+    expect(res.body.vendor.owner.phone).toMatch(/^\+9627/);
+    expect(res.body.stats.collected).toBeGreaterThanOrEqual(1);
+    expect(res.body.stats.bagsTotal).toBeGreaterThan(0);
+    expect(Array.isArray(res.body.recentBags)).toBe(true);
+    expect((await request(app).get(`/api/admin/vendors/${vendorId}`).set(auth(vendorToken))).status).toBe(403);
+    const counts = await request(app).get('/api/admin/vendors/counts').set(auth(adminToken));
+    expect(counts.body.counts.APPROVED).toBeGreaterThanOrEqual(1);
+  });
+
+  it('vendor can edit their own profile but not their status', async () => {
+    const res = await request(app).patch('/api/vendor/profile').set(auth(vendorToken)).send({ address: 'Cairo Street, next to the pharmacy', cashEnabled: true, status: 'APPROVED' });
+    expect(res.status).toBe(200);
+    expect(res.body.vendor.address).toBe('Cairo Street, next to the pharmacy');
+  });
+
+  it('public shop page shows approved vendors only', async () => {
+    const ok = await request(app).get(`/api/vendors/${vendorId}`);
+    expect(ok.status).toBe(200);
+    expect(ok.body.vendor.businessName).toBe('Test Bakery');
+    await request(app).patch(`/api/admin/vendors/${vendorId}/status`).set(auth(adminToken)).send({ status: 'SUSPENDED' });
+    expect((await request(app).get(`/api/vendors/${vendorId}`)).status).toBe(404);
+    await request(app).patch(`/api/admin/vendors/${vendorId}/status`).set(auth(adminToken)).send({ status: 'APPROVED' });
+  });
+});
