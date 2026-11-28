@@ -14,10 +14,10 @@
 .goodie-pin-anchor { position: relative; width: 0; height: 0; }
 .goodie-pin {
   position: absolute; left: 0; bottom: 7px; transform: translateX(-50%); white-space: nowrap; width: max-content;
-  background: #1F5C3E; color: #fff; font: 700 13px/1 Inter, system-ui, sans-serif; padding: 8px 10px;
+  background: #5A2D94; color: #fff; font: 700 13px/1 Inter, system-ui, sans-serif; padding: 8px 10px;
   border-radius: 999px; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); position: relative;
 }
-.goodie-pin::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 6px solid transparent; border-top-color: #1F5C3E; border-bottom: 0; }
+.goodie-pin::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 6px solid transparent; border-top-color: #5A2D94; border-bottom: 0; }
 .goodie-pin.is-dim { background: #9CA3AF; }
 .goodie-pin.is-dim::after { border-top-color: #9CA3AF; }
 .goodie-pin.is-active { background: #E8792B; z-index: 1; }
