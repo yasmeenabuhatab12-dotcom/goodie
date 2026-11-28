@@ -2,7 +2,8 @@ import { lazy, Suspense, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api, errorText } from '../../api/client';
-import type { AdminVendor, Bag, VendorStatus } from '../../api/types';
+import type { AdminVendor, Bag, PublicReview, VendorStatus } from '../../api/types';
+import { Stars, ReviewList } from '../../components/Stars';
 import { useAsync } from '../../lib/useAsync';
 import { bagTitle, dayLabel, jod, pickupWindow, vendorName } from '../../lib/format';
 import { Badge, Button, ErrorState, Spinner, STATUS_TONE, Toast, VendorAvatar } from '../../components/ui';
@@ -14,6 +15,7 @@ interface Review {
   vendor: AdminVendor & { owner: AdminVendor['owner'] & { joinedAt: string } };
   stats: { bagsTotal: number; bagsActive: number; ordersTotal: number; collected: number; noShow: number; cancelled: number; reserved: number; noShowRate: number | null; collectedRevenue: number };
   recentBags: Bag[];
+  reviews: PublicReview[];
 }
 
 const waLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`;
@@ -27,7 +29,7 @@ export default function VendorReview() {
 
   if (loading && !data) return <div className="grid min-h-[50vh] place-items-center text-brand-700"><Spinner /></div>;
   if (error || !data) return <ErrorState message={error ?? ''} onRetry={reload} />;
-  const { vendor: v, stats: s, recentBags } = data;
+  const { vendor: v, stats: s, recentBags, reviews } = data;
 
   async function setStatus(status: VendorStatus) {
     if (status === 'SUSPENDED' && !window.confirm(t('review.suspendConfirm'))) return;
@@ -57,6 +59,7 @@ export default function VendorReview() {
             <h1 className="text-xl font-bold leading-snug" data-testid="review-name">{vendorName(v)}</h1>
             {v.businessNameAr && <p className="text-sm text-ink-soft">{v.businessNameAr === vendorName(v) ? v.businessName : v.businessNameAr}</p>}
             <p className="text-sm text-ink-soft">{t(`category.${v.category}`)} · {t(`hood.${v.neighbourhood}`)}</p>
+            {v.ratingCount ? <Stars value={v.ratingAvg ?? 0} count={v.ratingCount} compact /> : null}
           </div>
           <Badge tone={STATUS_TONE[v.status]}>{t(`status.${v.status}`)}</Badge>
         </div>
@@ -110,6 +113,12 @@ export default function VendorReview() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="rounded-card bg-white p-4 shadow-card">
+        <h2 className="mb-1 font-bold">{t('rating.reviews')}</h2>
+        {v.ratingCount ? <div className="mb-1"><Stars value={v.ratingAvg ?? 0} count={v.ratingCount} /></div> : null}
+        <ReviewList reviews={reviews} />
       </section>
 
       {/* Sticky decision bar */}

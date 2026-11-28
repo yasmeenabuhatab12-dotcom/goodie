@@ -5,6 +5,7 @@ import { validate } from '../middleware/validate.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { notFound } from '../lib/errors.js';
 import { publicVendor, serializeBag } from '../lib/serialize.js';
+import { vendorRatings } from '../lib/ratings.js';
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth, requireRole('ADMIN'));
@@ -42,12 +43,14 @@ adminRouter.get('/vendors/:id', async (req, res, next) => {
       prisma.order.groupBy({ by: ['status'], where: { bag: { vendorId: v.id } }, _count: { _all: true }, _sum: { total: true } }),
       prisma.bag.findMany({ where: { vendorId: v.id }, orderBy: { createdAt: 'desc' }, take: 10 }),
     ]);
+    const rating = (await vendorRatings([v.id])).get(v.id) ?? { ratingAvg: null, ratingCount: 0 };
+    const reviews = await prisma.review.findMany({ where: { vendorId: v.id }, orderBy: { createdAt: 'desc' }, take: 10, include: { order: { include: { customer: true } } } });
     const orders = Object.fromEntries(byStatus.map((r) => [r.status, r._count._all])) as Record<string, number>;
     const collectedRevenue = byStatus.find((r) => r.status === 'COLLECTED')?._sum.total ?? 0;
     const finished = (orders.COLLECTED ?? 0) + (orders.NO_SHOW ?? 0);
     res.json({
       vendor: {
-        ...publicVendor(v), createdAt: v.createdAt,
+        ...publicVendor(v), ...rating, createdAt: v.createdAt,
         owner: { name: v.user.name, phone: v.user.phone, email: v.user.email, joinedAt: v.user.createdAt },
       },
       stats: {
@@ -59,6 +62,7 @@ adminRouter.get('/vendors/:id', async (req, res, next) => {
         collectedRevenue, // fils
       },
       recentBags: recentBags.map((b) => serializeBag(b)),
+      reviews: reviews.map((r) => ({ rating: r.rating, comment: r.comment, createdAt: r.createdAt, by: r.order.customer.name })),
     });
   } catch (e) { next(e); }
 });

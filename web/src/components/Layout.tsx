@@ -3,14 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthContext';
 import { IconBag, IconReceipt, IconSearch, IconScan, IconShield, IconUser } from './Icons';
 import { CategoryIcon } from './CategoryIcon';
+import { Footer } from './Footer';
 import type { ReactNode } from 'react';
 
 export function Logo() {
   const { t } = useTranslation();
   return (
     <Link to="/" className="flex items-center gap-2" aria-label={t('app.name')}>
-      <img src="/icon.svg" alt="" className="h-9 w-9" />
-      <span className="text-xl font-bold text-brand-800">{t('app.name')}</span>
+      <img src="/icon.svg" alt="" className="h-10 w-10" />
+      <span className="flex flex-col leading-none" dir="ltr">
+        <span className="font-['Nunito'] text-[22px] font-black tracking-tight text-brand-700">goodie</span>
+        <span className="font-sans text-[13px] font-bold text-accent-500" lang="ar">قوتي</span>
+      </span>
     </Link>
   );
 }
@@ -70,7 +74,7 @@ export function Layout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 pb-24"><Outlet /></main>
+      <main className="mx-auto w-full max-w-3xl flex-1 pb-24"><Outlet /><Footer /></main>
       <nav className="fixed inset-x-0 bottom-0 z-[600] border-t border-cream-200 bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-3xl">{tabs.map((x) => <Tab key={x.to} {...x} />)}</div>
       </nav>

@@ -6,6 +6,7 @@ import { serverFieldErrors } from '../lib/validate';
 import { Button, Field, Input, inputCls } from './ui';
 import { CategoryIcon, CATEGORY_STYLE } from './CategoryIcon';
 import { FormError } from '../pages/auth/AuthShell';
+import { ImagePicker } from './ImagePicker';
 
 const LocationPicker = lazy(() => import('./BagMap').then((m) => ({ default: m.LocationPicker })));
 
@@ -36,7 +37,6 @@ export function ShopForm({ initial, submitLabel, onSubmit }: {
     const v: Record<string, string> = {};
     if (f.businessName.trim().length < 2) v.businessName = t('errors.required');
     if (f.address.trim().length < 5) v.address = t('errors.required');
-    if (f.logoUrl && !/^https?:\/\/\S+$/.test(f.logoUrl)) v.logoUrl = t('errors.fieldInvalid');
     setFe(v); if (Object.keys(v).length) return;
     setBusy(true);
     try { await onSubmit(f); } catch (e) { setErr(errorText(e)); setFe(serverFieldErrors(e)); } finally { setBusy(false); }
@@ -82,9 +82,7 @@ export function ShopForm({ initial, submitLabel, onSubmit }: {
         </Suspense>
         <p className="mt-1 text-sm text-ink-soft">{t('onboarding.locationHint')}</p>
       </div>
-      <Field label={t('profile.logoUrl')} hint={t('profile.logoHint')} error={fe.logoUrl}>
-        <Input name="logoUrl" type="url" dir="ltr" className="rtl:text-right" placeholder="https://" value={f.logoUrl} onChange={(e) => set('logoUrl', e.target.value)} aria-invalid={!!fe.logoUrl} />
-      </Field>
+      <ImagePicker kind="logo" shape="square" label={t('photo.logo')} hint={t('profile.logoHint')} value={f.logoUrl || null} onChange={(u) => set('logoUrl', u ?? '')} />
       <label className="flex min-h-[52px] items-center gap-3 rounded-xl border-2 border-cream-200 bg-white px-4">
         <input type="checkbox" className="h-5 w-5 accent-brand-700" checked={f.cashEnabled} onChange={(e) => set('cashEnabled', e.target.checked)} />
         <span className="font-semibold">{t('onboarding.cash')}</span>

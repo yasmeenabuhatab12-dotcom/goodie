@@ -8,6 +8,7 @@ import { ApiError, conflict, unauthorized } from '../lib/errors.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/auth.js';
 import { publicUser, publicVendor } from '../lib/serialize.js';
+import { vendorRatings } from '../lib/ratings.js';
 
 export const authRouter = Router();
 
@@ -28,7 +29,9 @@ const signupSchema = z.object({
 
 async function withVendor(userId: string) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { vendor: true } });
-  return { user: publicUser(user), vendor: user.vendor ? publicVendor(user.vendor) : null };
+  if (!user.vendor) return { user: publicUser(user), vendor: null };
+  const rating = (await vendorRatings([user.vendor.id])).get(user.vendor.id) ?? { ratingAvg: null, ratingCount: 0 };
+  return { user: publicUser(user), vendor: { ...publicVendor(user.vendor), ...rating } };
 }
 
 authRouter.post('/signup', validate(signupSchema), async (req, res, next) => {

@@ -9,8 +9,8 @@ import { bagTitle, jod, vendorName, pickupWindow } from '../lib/format';
 import { Price } from './ui';
 
 export const AMMAN: [number, number] = [31.9539, 35.8900];
-const TILE = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const TILE = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
 /** `stack` lifts pins that share a location so each one stays tappable. */
 const pill = (label: string, dim: boolean, active: boolean, stack = 0) => L.divIcon({

@@ -249,3 +249,71 @@ describe('vendor review and profiles', () => {
     await request(app).patch(`/api/admin/vendors/${vendorId}/status`).set(auth(adminToken)).send({ status: 'APPROVED' });
   });
 });
+
+describe('daily cron', () => {
+  it('rejects calls without the secret and refreshes demo bags with it', async () => {
+    process.env.CRON_SECRET = 'cron-test';
+    expect((await request(app).get('/api/cron/daily')).status).toBe(401);
+    const v = await prisma.vendor.findUniqueOrThrow({ where: { id: vendorId } });
+    // Make the test vendor look like a demo shop from the templates
+    await prisma.vendor.update({ where: { id: v.id }, data: { isDemo: true, businessName: 'Abu Salem Bakery' } });
+    const first = await request(app).get('/api/cron/daily').set('Authorization', 'Bearer cron-test');
+    expect(first.status).toBe(200);
+    expect(first.body.demo.created).toBe(4); // 2 templates × next 2 windows
+    const again = await request(app).get('/api/cron/daily').set('Authorization', 'Bearer cron-test');
+    expect(again.body.demo.created).toBe(0); // idempotent
+    await prisma.vendor.update({ where: { id: v.id }, data: { isDemo: false, businessName: 'Test Bakery' } });
+  });
+});
+
+describe('ratings', () => {
+  it('only a collected order can be rated, once; averages appear on bags and the shop page', async () => {
+    const bag = (await request(app).post('/api/vendor/bags').set(auth(vendorToken))
+      .send(bagBody({ pickupStart: new Date(Date.now() - H).toISOString(), pickupEnd: new Date(Date.now() + 2 * H).toISOString() }))).body.bag;
+    const c = await signup('CUSTOMER', { name: 'Rania Saleh' });
+    const o = (await request(app).post('/api/orders').set(auth(c)).send({ bagId: bag.id })).body.order;
+    const early = await request(app).post(`/api/orders/${o.id}/review`).set(auth(c)).send({ rating: 5 });
+    expect(early.body.error.code).toBe('REVIEW_NOT_ALLOWED');
+    await request(app).post(`/api/vendor/orders/${o.id}/collect`).set(auth(vendorToken));
+    const bad = await request(app).post(`/api/orders/${o.id}/review`).set(auth(c)).send({ rating: 6 });
+    expect(bad.status).toBe(400);
+    const ok = await request(app).post(`/api/orders/${o.id}/review`).set(auth(c)).send({ rating: 4, comment: 'Fresh bread, great value' });
+    expect(ok.status).toBe(201);
+    const twice = await request(app).post(`/api/orders/${o.id}/review`).set(auth(c)).send({ rating: 5 });
+    expect(twice.body.error.code).toBe('ALREADY_REVIEWED');
+
+    const detail = await request(app).get(`/api/bags/${bag.id}`);
+    expect(detail.body.bag.vendor.ratingCount).toBe(1);
+    expect(detail.body.bag.vendor.ratingAvg).toBe(4);
+    const shop = await request(app).get(`/api/vendors/${vendorId}`);
+    expect(shop.body.reviews[0]).toMatchObject({ rating: 4, comment: 'Fresh bread, great value', by: 'Rania' });
+    const mine = await request(app).get(`/api/orders/${o.id}`).set(auth(c));
+    expect(mine.body.order.review.rating).toBe(4);
+  });
+});
+
+describe('uploads', () => {
+  it('stores a small image for vendors and rejects non-images', async () => {
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4+OPLfwAJXAPXd2CkYwAAAABJRU5ErkJggg==';
+    const res = await request(app).post('/api/uploads').set(auth(vendorToken)).send({ dataUrl: png, kind: 'bag' });
+    expect(res.status).toBe(201);
+    expect(res.body.url).toMatch(/^\/api\/uploads\/files\/bag-/);
+    expect((await request(app).get(res.body.url)).status).toBe(200);
+    const bad = await request(app).post('/api/uploads').set(auth(vendorToken)).send({ dataUrl: 'data:text/plain;base64,aGVsbG8gd29ybGQgaGVsbG8gd29ybGQ=', kind: 'bag' });
+    expect(bad.body.error.code).toBe('INVALID_IMAGE');
+    const customer = await signup('CUSTOMER');
+    expect((await request(app).post('/api/uploads').set(auth(customer)).send({ dataUrl: png, kind: 'bag' })).status).toBe(403);
+    const withPhoto = await request(app).post('/api/vendor/bags').set(auth(vendorToken)).send(bagBody({ photoUrl: res.body.url }));
+    expect(withPhoto.body.bag.photoUrl).toBe(res.body.url);
+  });
+});
+
+describe('impact stats', () => {
+  it('counts only collected orders', async () => {
+    const r = await request(app).get('/api/stats/impact');
+    expect(r.status).toBe(200);
+    expect(r.body.bagsRescued).toBeGreaterThanOrEqual(2);
+    expect(r.body.moneySaved).toBeGreaterThan(0);
+    expect(r.body.partnerShops).toBeGreaterThanOrEqual(1);
+  });
+});

@@ -17,6 +17,7 @@ import VendorApprovals from './pages/admin/VendorApprovals';
 import VendorReview from './pages/admin/VendorReview';
 import ShopProfile from './pages/vendor/ShopProfile';
 import ShopPage from './pages/customer/ShopPage';
+import { Faq, HowItWorks, Partners, Privacy, Terms } from './pages/info/InfoPages';
 
 export const homeFor = (role?: Role) => (role === 'VENDOR' ? '/vendor' : role === 'ADMIN' ? '/admin' : '/');
 
@@ -47,6 +48,11 @@ export default function App() {
         <Route path="/admin/vendors/:id" element={<Guard role="ADMIN"><VendorReview /></Guard>} />
         <Route path="/vendor/profile" element={<Guard role="VENDOR"><ShopProfile /></Guard>} />
         <Route path="/shops/:id" element={<ShopPage />} />
+        <Route path="/how-it-works" element={<HowItWorks />} />
+        <Route path="/partners" element={<Partners />} />
+        <Route path="/faq" element={<Faq />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

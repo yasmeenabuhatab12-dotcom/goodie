@@ -5,3 +5,4 @@ dist
 web/dev-dist
 e2e-output
 server/dist
+server/uploads

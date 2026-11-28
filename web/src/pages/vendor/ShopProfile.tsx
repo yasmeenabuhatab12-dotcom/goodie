@@ -8,6 +8,7 @@ import { vendorName } from '../../lib/format';
 import { ShopForm, valuesFromVendor } from '../../components/ShopForm';
 import { Badge, STATUS_TONE, Toast, VendorAvatar } from '../../components/ui';
 import Onboarding from './Onboarding';
+import { Stars } from '../../components/Stars';
 
 /** "My shop": vendor views and edits their own profile. */
 export default function ShopProfile() {
@@ -23,7 +24,8 @@ export default function ShopProfile() {
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-bold">{vendorName(vendor)}</h1>
           <p className="text-sm text-ink-soft">{t(`category.${vendor.category}`)} · {t(`hood.${vendor.neighbourhood}`)}</p>
-          <div className="mt-1"><Badge tone={STATUS_TONE[vendor.status]}>{t(`status.${vendor.status}`)}</Badge></div>
+          <div className="mt-1 flex items-center gap-2"><Badge tone={STATUS_TONE[vendor.status]}>{t(`status.${vendor.status}`)}</Badge>
+            {vendor.ratingCount ? <Stars value={vendor.ratingAvg ?? 0} count={vendor.ratingCount} compact /> : null}</div>
         </div>
       </div>
       {vendor.status === 'APPROVED' && (

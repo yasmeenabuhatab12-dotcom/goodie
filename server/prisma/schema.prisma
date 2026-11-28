@@ -91,6 +91,8 @@ model Vendor {
   logoUrl        String?
   status         VendorStatus  @default(PENDING)
   cashEnabled    Boolean       @default(true)
+  /// Sample shop created by the seed; its bags are refreshed daily by the demo cron
+  isDemo         Boolean       @default(false)
   createdAt      DateTime      @default(now())
 
   bags Bag[]
@@ -117,6 +119,7 @@ model Bag {
   allergens     String[] @default([])
   dietaryTags   String[] @default([])
   isActive      Boolean  @default(true)
+  photoUrl      String?
   createdAt     DateTime @default(now())
 
   orders Order[]
@@ -154,7 +157,11 @@ model Review {
   id        String   @id @default(cuid())
   orderId   String   @unique
   order     Order    @relation(fields: [orderId], references: [id])
+  /// 1–5 stars
   rating    Int
   comment   String?
+  vendorId  String
   createdAt DateTime @default(now())
+
+  @@index([vendorId])
 }

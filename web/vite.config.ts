@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: "Goodie | قودي",
-        short_name: 'قودي',
+        name: "Goodie | قوتي",
+        short_name: 'قوتي',
         description: 'Rescue surplus food from Amman bakeries, restaurants and cafés at half price or less.',
         lang: 'ar', dir: 'rtl', start_url: '/', display: 'standalone',
         background_color: '#FBF6EC', theme_color: '#5A2D94',
@@ -23,7 +23,7 @@ export default defineConfig({
       workbox: {
         navigateFallbackDenylist: [/^\/api/],
         runtimeCaching: [
-          { urlPattern: /^https:\/\/[abc]?\.?tile\.openstreetmap\.org\//, handler: 'CacheFirst', options: { cacheName: 'osm-tiles', expiration: { maxEntries: 300, maxAgeSeconds: 7 * 86400 } } },
+          { urlPattern: /^https:\/\/[a-d]\.basemaps\.cartocdn\.com\//, handler: 'CacheFirst', options: { cacheName: 'osm-tiles', expiration: { maxEntries: 300, maxAgeSeconds: 7 * 86400 } } },
           { urlPattern: /\/api\/bags/, handler: 'NetworkFirst', options: { cacheName: 'bags', networkTimeoutSeconds: 4 } },
         ],
       },

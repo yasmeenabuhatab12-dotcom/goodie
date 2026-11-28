@@ -7,13 +7,14 @@ import { ammanParts, ammanToday, ammanTomorrow, filsToInput, fromAmman, jod, par
 import { serverFieldErrors } from '../../lib/validate';
 import { Button, Chip, ErrorState, Field, Input, Spinner } from '../../components/ui';
 import { FormError } from '../auth/AuthShell';
+import { ImagePicker } from '../../components/ImagePicker';
 
 interface FormState {
   titleAr: string; titleEn: string; descriptionAr: string; descriptionEn: string; originalValue: string; price: string; quantity: string;
-  day: string; from: string; to: string; allergens: string[]; dietaryTags: string[];
+  day: string; from: string; to: string; allergens: string[]; dietaryTags: string[]; photoUrl: string | null;
 }
 
-const blank = (): FormState => ({ titleAr: '', titleEn: '', descriptionAr: '', descriptionEn: '', originalValue: '6.000', price: '2.500', quantity: '3', day: ammanToday(), from: '18:00', to: '20:00', allergens: [], dietaryTags: [] });
+const blank = (): FormState => ({ titleAr: '', titleEn: '', descriptionAr: '', descriptionEn: '', originalValue: '6.000', price: '2.500', quantity: '3', day: ammanToday(), from: '18:00', to: '20:00', allergens: [], dietaryTags: [], photoUrl: null });
 
 export default function BagForm() {
   const { id } = useParams();
@@ -32,7 +33,7 @@ export default function BagForm() {
       const s = ammanParts(b.pickupStart), e = ammanParts(b.pickupEnd);
       setF({ titleAr: b.titleAr, titleEn: b.titleEn, descriptionAr: b.descriptionAr ?? '', descriptionEn: b.descriptionEn ?? '',
         originalValue: filsToInput(b.originalValue), price: filsToInput(b.price), quantity: String(b.quantity),
-        day: s.day, from: s.time, to: e.time, allergens: b.allergens, dietaryTags: b.dietaryTags });
+        day: s.day, from: s.time, to: e.time, allergens: b.allergens, dietaryTags: b.dietaryTags, photoUrl: b.photoUrl ?? null });
     }).catch((e) => setLoadErr(errorText(e)));
   }, [id, editing]);
 
@@ -59,7 +60,7 @@ export default function BagForm() {
     const body = {
       titleAr: f!.titleAr, titleEn: f!.titleEn, descriptionAr: f!.descriptionAr || undefined, descriptionEn: f!.descriptionEn || undefined,
       originalValue: value, price, quantity: qty, pickupStart: fromAmman(f!.day, f!.from), pickupEnd: fromAmman(f!.day, f!.to),
-      allergens: f!.allergens, dietaryTags: f!.dietaryTags,
+      allergens: f!.allergens, dietaryTags: f!.dietaryTags, photoUrl: f!.photoUrl,
     };
     setBusy(true);
     try {
@@ -74,6 +75,7 @@ export default function BagForm() {
     <form onSubmit={submit} className="space-y-4 px-4 pt-5" noValidate>
       <h1 className="text-xl font-bold">{t(editing ? 'form.editTitle' : 'form.createTitle')}</h1>
       <FormError msg={err} />
+      <ImagePicker kind="bag" label={t('photo.bag')} hint={t('photo.bagHint')} value={f.photoUrl} onChange={(u) => setF({ ...f, photoUrl: u })} />
       <Field label={t('form.titleAr')} error={fe.titleAr}><Input name="titleAr" dir="rtl" value={f.titleAr} onChange={set('titleAr')} aria-invalid={!!fe.titleAr} /></Field>
       <Field label={t('form.titleEn')} error={fe.titleEn}><Input name="titleEn" dir="ltr" className="rtl:text-right" value={f.titleEn} onChange={set('titleEn')} aria-invalid={!!fe.titleEn} /></Field>
       <Field label={t('form.descriptionAr')}><Input name="descriptionAr" dir="rtl" value={f.descriptionAr} onChange={set('descriptionAr')} /></Field>

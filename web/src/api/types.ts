@@ -19,16 +19,20 @@ export interface User { id: string; name: string; phone: string; email?: string 
 export interface Vendor {
   id: string; businessName: string; businessNameAr?: string | null; category: Category; neighbourhood: Neighbourhood;
   lat: number; lng: number; address: string; logoUrl?: string | null; status: VendorStatus; cashEnabled: boolean;
+  ratingAvg?: number | null; ratingCount?: number;
 }
 export interface Bag {
   id: string; vendorId: string; titleAr: string; titleEn: string; descriptionAr?: string | null; descriptionEn?: string | null;
   category: Category; originalValue: number; price: number; quantity: number; quantityLeft: number;
   pickupStart: string; pickupEnd: string; reservationsCloseAt: string; allergens: string[]; dietaryTags: string[];
-  isActive: boolean; canReserve: boolean; vendor?: Vendor; distanceKm?: number;
+  isActive: boolean; canReserve: boolean; vendor?: Vendor; distanceKm?: number; photoUrl?: string | null;
 }
 export interface Order {
   id: string; bagId: string; quantity: number; total: number; paymentMethod: 'CASH' | 'CARD'; status: OrderStatus;
   pickupCode: string; qr?: string; createdAt: string; collectedAt?: string | null; bag?: Bag;
   customer?: { id: string; name: string; phone: string };
+  review?: { rating: number; comment?: string | null } | null;
 }
 export interface AdminVendor extends Vendor { createdAt: string; owner: { name: string; phone: string; email?: string | null } }
+
+export interface PublicReview { rating: number; comment?: string | null; createdAt: string; by: string }

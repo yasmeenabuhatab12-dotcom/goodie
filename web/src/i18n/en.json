@@ -280,7 +280,11 @@
     "nameShort": "Name is too short",
     "phoneInvalid": "Enter a Jordanian mobile number, e.g. 079 123 4567",
     "passwordShort": "Password must be at least 8 characters",
-    "required": "This field is required"
+    "required": "This field is required",
+    "INVALID_IMAGE": "Please choose a JPG or PNG image",
+    "IMAGE_TOO_LARGE": "That image is too large",
+    "REVIEW_NOT_ALLOWED": "You can rate an order after you collect it",
+    "ALREADY_REVIEWED": "You already rated this order"
   },
   "profile": {
     "edit": "Edit shop details",
@@ -314,5 +318,51 @@
     "noBagsBody": "Check back later — shops add bags throughout the day.",
     "rescued_one": "Rescued 1 bag from waste",
     "rescued_other": "Rescued {{count}} bags from waste"
+  },
+  "photo": {
+    "add": "Add photo",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "bag": "Bag photo (optional)",
+    "bagHint": "A real photo of your food gets more reservations",
+    "logo": "Shop logo"
+  },
+  "rating": {
+    "label": "Rated {{value}} out of 5 ({{count}} ratings)",
+    "ask": "How was your bag?",
+    "stars_one": "1 star",
+    "stars_other": "{{count}} stars",
+    "word1": "Poor",
+    "word2": "Okay",
+    "word3": "Good",
+    "word4": "Very good",
+    "word5": "Excellent!",
+    "commentPlaceholder": "Tell others about your experience (optional)",
+    "submit": "Send rating",
+    "thanks": "Thanks for your rating! ⭐",
+    "yours": "Your rating",
+    "rate": "Rate",
+    "reviews": "Customer reviews",
+    "noReviews": "No ratings yet"
+  },
+  "impact": {
+    "title": "Together in Amman we’ve rescued 🌍",
+    "titleNew": "Join Amman’s first food-rescue community 🌍",
+    "bags": "bags of food",
+    "saved": "JOD saved by customers",
+    "co2": "kg CO₂e avoided",
+    "shops": "partner shops waiting for you"
+  },
+  "info": {
+    "how": "How it works",
+    "partners": "For shops",
+    "faq": "FAQ",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "footerNav": "Links",
+    "madeIn": "Made in Amman",
+    "browseNow": "Discover today's bags",
+    "welcomeTitle": "New to Goodie?",
+    "welcomeLink": "See how it works in 30 seconds"
   }
 }

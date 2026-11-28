@@ -9,13 +9,14 @@
     "db:seed": "tsx prisma/seed.ts",
     "test": "dotenv -e .env.test -- sh -c 'prisma migrate reset --force --skip-seed >/dev/null && vitest run'",
     "build": "prisma generate && esbuild src/vercel.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=dist/app.mjs",
-    "deploy:build": "npm run build && prisma migrate deploy && tsx prisma/seed-if-empty.ts"
+    "deploy:build": "npm run build && prisma migrate deploy && tsx prisma/seed-if-empty.ts && tsx prisma/refresh-demo.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
+    "@vercel/blob": "^0.27.3",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "date-fns": "^4.4.0",

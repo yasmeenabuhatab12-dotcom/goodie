@@ -8,6 +8,7 @@ import { serializeBag } from '../lib/serialize.js';
 import { AMMAN_CENTRE } from '../lib/geo.js';
 import { RESERVATION_CUTOFF_MS } from '../lib/time.js';
 import { zCategory, zNeighbourhood } from '../lib/enums.js';
+import { withRatings } from '../lib/ratings.js';
 
 export const bagsRouter = Router();
 
@@ -36,7 +37,7 @@ bagsRouter.get('/', validate(listQuery, 'query'), async (req, res, next) => {
     const out = bags.map((b) => serializeBag(b, from, now));
     // Reservable bags first, then nearest
     out.sort((a, b) => Number(b.canReserve) - Number(a.canReserve) || (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
-    res.json({ bags: out });
+    res.json({ bags: await withRatings(out) });
   } catch (e) { next(e); }
 });
 
@@ -46,6 +47,7 @@ bagsRouter.get('/:id', validate(listQuery.pick({ lat: true, lng: true }), 'query
     const bag = await prisma.bag.findUnique({ where: { id: String(req.params.id) }, include: { vendor: true } });
     if (!bag || bag.vendor.status !== 'APPROVED') throw notFound('BAG_NOT_FOUND', 'This bag is no longer available');
     const from = q.lat != null && q.lng != null ? { lat: q.lat, lng: q.lng } : AMMAN_CENTRE;
-    res.json({ bag: serializeBag(bag, from) });
+    const [out] = await withRatings([serializeBag(bag, from)]);
+    res.json({ bag: out });
   } catch (e) { next(e); }
 });

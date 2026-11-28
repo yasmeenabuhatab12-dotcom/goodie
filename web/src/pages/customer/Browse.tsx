@@ -8,6 +8,9 @@ import { BagCard } from '../../components/BagCard';
 import { Button, Chip, EmptyState, ErrorState, ListSkeleton, Spinner, inputCls } from '../../components/ui';
 import { IconBag, IconList, IconLocate, IconMap } from '../../components/Icons';
 import { CategoryIcon } from '../../components/CategoryIcon';
+import { ImpactBanner } from '../../components/ImpactBanner';
+import { WelcomeCard } from '../../components/WelcomeCard';
+import { useAuth } from '../../auth/AuthContext';
 
 const BagMap = lazy(() => import('../../components/BagMap').then((m) => ({ default: m.BagMap })));
 
@@ -35,6 +38,7 @@ export default function Browse() {
   const cat = sp.get('cat') ?? '';
   const now = sp.get('now') === '1';
   const { me, ask, asking } = useMyLocation();
+  const { user } = useAuth();
 
   const update = (k: string, v: string | null) => { const n = new URLSearchParams(sp); v ? n.set(k, v) : n.delete(k); setSp(n, { replace: true }); };
 
@@ -45,6 +49,8 @@ export default function Browse() {
 
   return (
     <div className="px-4 pt-4">
+      {!user && view === 'list' && <WelcomeCard />}
+      {view === 'list' && !hasFilters && <div className="mb-4"><ImpactBanner /></div>}
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-bold">{t('browse.title')}</h1>
         <div className="flex rounded-full border-2 border-cream-200 bg-white p-1" role="tablist">

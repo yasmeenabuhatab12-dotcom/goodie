@@ -1,4 +1,4 @@
-# Goodie | قودي
+# Goodie | قوتي
 
 Surplus-food marketplace for Amman. Bakeries, sweet shops, restaurants, cafés, hotels and supermarkets sell unsold food as discounted **Surprise Bags**. Customers reserve in the app, pay cash at pickup, and show a 4-digit code / QR in store.
 

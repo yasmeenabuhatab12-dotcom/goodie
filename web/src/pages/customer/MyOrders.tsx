@@ -21,6 +21,7 @@ function OrderRow({ o }: { o: Order }) {
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <Badge tone={STATUS_TONE[o.status]}>{t(`status.${o.status}`)}</Badge>
+        {o.status === 'COLLECTED' && !o.review && <span className="rounded-full bg-accent-500 px-2.5 py-0.5 text-xs font-bold text-white">★ {t('rating.rate')}</span>}
         {active ? <span className="font-en text-lg font-bold tracking-widest text-brand-800" dir="ltr">{o.pickupCode}</span>
           : <span className="text-sm text-ink-soft" dir="ltr">{jod(o.total)}</span>}
       </div>

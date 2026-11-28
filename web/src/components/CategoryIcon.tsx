@@ -76,3 +76,19 @@ export function CategoryBadge({ category, size = 56 }: { category: Category; siz
     </div>
   );
 }
+
+/** Decorative banner used when a bag has no photo: category colour + a scattered icon pattern. */
+export function CategoryArt({ category, className = '' }: { category: Category; className?: string }) {
+  const st = CATEGORY_STYLE[category];
+  const spots = [[8, 22, 26, -12], [30, 62, 20, 10], [52, 18, 30, 6], [74, 58, 22, -8], [92, 24, 18, 14], [64, 88, 16, 0], [18, 86, 18, 8]];
+  return (
+    <div aria-hidden className={`relative overflow-hidden ${className}`} style={{ background: `linear-gradient(135deg, ${st.bg}, #fff 140%)`, color: st.fg }}>
+      {spots.map(([x, y, s, r], i) => (
+        <span key={i} className="absolute opacity-25" style={{ left: `${x}%`, top: `${y}%`, transform: `translate(-50%,-50%) rotate(${r}deg)` }}>
+          <CategoryIcon category={category} size={s} />
+        </span>
+      ))}
+      <span className="absolute inset-0 grid place-items-center"><CategoryIcon category={category} size={44} /></span>
+    </div>
+  );
+}

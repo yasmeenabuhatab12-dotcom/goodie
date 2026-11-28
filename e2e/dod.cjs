@@ -33,7 +33,7 @@ const hhmm = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${Stri
 async function newPhone(browser, lang = 'ar') {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: lang === 'ar' ? 'ar-JO' : 'en-GB', timezoneId: 'Asia/Amman' });
   await ctx.addInitScript((l) => { try { localStorage.setItem('goodie.lang', l); } catch {} }, lang);
-  await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }));
+  await ctx.route(/tile\.openstreetmap\.org|basemaps\.cartocdn\.com/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }));
   const page = await ctx.newPage();
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
@@ -129,6 +129,8 @@ async function overflowCheck(page, label) {
     await v.click('[data-testid=save-bag]');
     const priceErr = await v.getByText('50٪').first().isVisible();
     await v.fill('input[name=price]', '3.500');
+    await v.setInputFiles('[data-testid=file-bag]', require('path').join(__dirname, '..', 'web', 'public', 'icon-512.png'));
+    await v.waitForSelector('img[src*="/api/uploads/files/bag-"]');
     await v.fill('input[name=quantity]', '2');
     await v.fill('input[name=from]', hhmm(Math.max(0, nowMin - 30)));
     await v.fill('input[name=to]', hhmm(Math.min(23 * 60 + 59, nowMin + 120)));
@@ -207,7 +209,14 @@ async function overflowCheck(page, label) {
     await row.waitFor();
     const status = await row.textContent();
     await c.screenshot({ path: `${OUT}/14-my-orders-ar.png` });
-    record('4. Vendor enters the code → order becomes COLLECTED', status.includes('تم الاستلام'), 'customer "My orders" shows تم الاستلام (Collected)');
+    await row.click();
+    await c.waitForSelector('[data-testid=rate-order]');
+    await c.click('[data-testid=star-5]');
+    await c.fill('textarea', 'خبز طازج وسعر ممتاز');
+    await c.click('[data-testid=submit-rating]');
+    await c.waitForSelector('[data-testid=rate-order]', { state: 'detached' });
+    await c.screenshot({ path: `${OUT}/15-rated-ar.png`, fullPage: true });
+    record('4. Vendor enters the code → order becomes COLLECTED', status.includes('تم الاستلام'), 'customer "My orders" shows تم الاستلام (Collected); customer then rated it 5★');
   } catch (e) { record('4. Vendor enters the code → order becomes COLLECTED', false, String(e).slice(0, 300)); }
 
   // ── 5 + 6. Every screen in Arabic RTL and English at 375px ────────────────
@@ -215,7 +224,7 @@ async function overflowCheck(page, label) {
   try {
     const anyBag = (await (await fetch(`${API}/bags`)).json()).bags[0];
     const roles = [
-      { phone: null, pages: ['/', '/?view=map', `/bags/${anyBag.id}`, `/shops/${anyBag.vendorId}`, '/login', '/signup'] },
+      { phone: null, pages: ['/', '/?view=map', `/bags/${anyBag.id}`, `/shops/${anyBag.vendorId}`, '/login', '/signup', '/how-it-works', '/partners', '/faq', '/terms', '/privacy'] },
       { phone: '0781000001', pages: ['/orders', '/?hood=DABOUQ&cat=HOTEL'] },
       { phone: '0791000001', pages: ['/vendor', '/vendor/bags/new', '/vendor/pickups', '/vendor/profile'] },
       { phone: '0790000000', pages: ['/admin', '/admin?tab=APPROVED', `/admin/vendors/${anyBag.vendorId}`] },

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { notFound } from '../lib/errors.js';
 import { publicVendor, serializeBag } from '../lib/serialize.js';
+import { vendorRatings } from '../lib/ratings.js';
 
 export const vendorsRouter = Router();
 
@@ -15,6 +16,12 @@ vendorsRouter.get('/:id', async (req, res, next) => {
       orderBy: { pickupStart: 'asc' },
     });
     const collected = await prisma.order.count({ where: { status: 'COLLECTED', bag: { vendorId: v.id } } });
-    res.json({ vendor: publicVendor(v), bags: bags.map((b) => serializeBag({ ...b, vendor: v })), stats: { bagsRescued: collected } });
+    const rating = (await vendorRatings([v.id])).get(v.id) ?? { ratingAvg: null, ratingCount: 0 };
+    const reviews = await prisma.review.findMany({ where: { vendorId: v.id, comment: { not: null } }, orderBy: { createdAt: 'desc' }, take: 5, include: { order: { include: { customer: true } } } });
+    const vendor = { ...publicVendor(v), ...rating };
+    res.json({
+      vendor, bags: bags.map((b) => ({ ...serializeBag({ ...b, vendor: v }), vendor })), stats: { bagsRescued: collected },
+      reviews: reviews.map((r) => ({ rating: r.rating, comment: r.comment, createdAt: r.createdAt, by: r.order.customer.name.split(' ')[0] })),
+    });
   } catch (e) { next(e); }
 });

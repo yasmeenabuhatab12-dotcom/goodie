@@ -8,6 +8,8 @@ import { publicVendor, serializeBag, serializeOrder } from '../lib/serialize.js'
 import { ALLERGENS, DIETARY_TAGS, zCategory, zNeighbourhood } from '../lib/enums.js';
 import { HOUR, MIN, RESERVATION_CUTOFF_MS, ammanDay, ammanDayBounds, ammanTime, TZ } from '../lib/time.js';
 import { parseScan } from '../lib/pickupCode.js';
+import { imageUrl } from './uploads.js';
+import { vendorRatings } from '../lib/ratings.js';
 import { formatInTimeZone } from 'date-fns-tz';
 
 export const vendorRouter = Router();
@@ -35,14 +37,15 @@ const profileSchema = z.object({
   lat: z.number().min(31.75, 'Location must be in Amman').max(32.15, 'Location must be in Amman'),
   lng: z.number().min(35.7, 'Location must be in Amman').max(36.15, 'Location must be in Amman'),
   address: z.string().trim().min(5, 'Please add a street address or landmark').max(200),
-  logoUrl: z.string().url('Logo must be a web link').nullable().optional().or(z.literal('').transform(() => null)),
+  logoUrl: imageUrl.nullable().optional().or(z.literal('').transform(() => null)),
   cashEnabled: z.boolean().default(true),
 });
 
 vendorRouter.get('/profile', async (req, res, next) => {
   try {
     const v = await prisma.vendor.findUnique({ where: { userId: req.user!.id } });
-    res.json({ vendor: v ? publicVendor(v) : null });
+    const rating = v ? (await vendorRatings([v.id])).get(v.id) : undefined;
+    res.json({ vendor: v ? { ...publicVendor(v), ...(rating ?? { ratingAvg: null, ratingCount: 0 }) } : null });
   } catch (e) { next(e); }
 });
 
@@ -79,6 +82,7 @@ const bagFields = z.object({
   allergens: z.array(z.enum(ALLERGENS)).default([]),
   dietaryTags: z.array(z.enum(DIETARY_TAGS)).default([]),
   isActive: z.boolean().default(true),
+  photoUrl: imageUrl.nullable().optional(),
 });
 
 type BagInput = z.infer<typeof bagFields>;
@@ -165,7 +169,7 @@ async function quickDefaults(vendorId: string, category: string) {
   return last
     ? { titleAr: last.titleAr, titleEn: last.titleEn, descriptionAr: last.descriptionAr ?? undefined, descriptionEn: last.descriptionEn ?? undefined,
         category: last.category, originalValue: last.originalValue, price: last.price, quantity: last.quantity,
-        allergens: last.allergens, dietaryTags: last.dietaryTags, ...win }
+        allergens: last.allergens, dietaryTags: last.dietaryTags, photoUrl: last.photoUrl, ...win }
     : { ...t, category, originalValue: 6000, price: 2500, quantity: 3, dietaryTags: [] as string[], ...win };
 }
 

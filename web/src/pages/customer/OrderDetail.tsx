@@ -7,6 +7,7 @@ import { useAsync } from '../../lib/useAsync';
 import { bagTitle, dayLabel, jod, pickupWindow, time, vendorName } from '../../lib/format';
 import { Badge, Button, ErrorState, Spinner, STATUS_TONE, Toast } from '../../components/ui';
 import { QrCode } from '../../components/QrCode';
+import { RateOrder } from '../../components/RateOrder';
 import { IconCheck, IconClock, IconPin } from '../../components/Icons';
 
 const CANCEL_WINDOW_MS = 2 * 3_600_000;
@@ -59,6 +60,10 @@ export default function OrderDetail() {
           <p className="mt-4 rounded-xl bg-accent-50 px-3 py-2 font-semibold text-accent-600" dir="auto">{t('confirm.pay', { total: jod(o.total) })}</p>
         )}
       </section>
+
+      {o.status === 'COLLECTED' && (
+        <div className="mt-3"><RateOrder orderId={o.id} review={o.review} onDone={(r) => { setData({ order: { ...o, review: r } }); setToast({ msg: t('rating.thanks'), tone: 'green' }); }} /></div>
+      )}
 
       <section className="mt-3 space-y-3 rounded-card bg-white p-4 shadow-card">
         <div className="flex items-start gap-2"><IconClock className="mt-0.5 shrink-0 text-brand-700" />

@@ -7,7 +7,8 @@ import { useAsync } from '../../lib/useAsync';
 import { useAuth } from '../../auth/AuthContext';
 import { bagDesc, bagTitle, jod, pickupWindow, savingPct, time, vendorName } from '../../lib/format';
 import { Badge, Button, EmptyState, ErrorState, Price, Spinner, VendorAvatar } from '../../components/ui';
-import { stockLabel } from '../../components/BagCard';
+import { stockLabel, BagImage } from '../../components/BagCard';
+import { Stars } from '../../components/Stars';
 import { IconBag, IconClock, IconMinus, IconPin, IconPlus } from '../../components/Icons';
 
 const MiniMap = lazy(() => import('../../components/BagMap').then((m) => ({ default: m.MiniMap })));
@@ -44,6 +45,7 @@ export default function BagDetail() {
 
   return (
     <div className="pb-40">
+      <BagImage bag={b} className="h-48 w-full" />
       <div className="bg-brand-700 px-4 pb-6 pt-5 text-white">
         <div className="flex items-center gap-3">
           <VendorAvatar name={vendorName(v)} logoUrl={v.logoUrl} category={v.category} size={64} />
@@ -51,6 +53,7 @@ export default function BagDetail() {
             <Link to={`/shops/${v.id}`} className="block truncate text-brand-100 underline decoration-brand-200/50 underline-offset-4" data-testid="shop-link">{vendorName(v)}</Link>
             <h1 className="text-xl font-bold leading-snug">{bagTitle(b)}</h1>
             <p className="text-sm text-brand-100">{t(`category.${b.category}`)} · {t(`hood.${v.neighbourhood}`)}</p>
+            {v.ratingCount ? <div className="mt-1 rounded-full bg-white/95 px-2 py-0.5 inline-flex"><Stars value={v.ratingAvg ?? 0} count={v.ratingCount} compact /></div> : null}
           </div>
         </div>
       </div>

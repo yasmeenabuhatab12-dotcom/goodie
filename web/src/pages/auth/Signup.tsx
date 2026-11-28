@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/AuthContext';
 import { errorText } from '../../api/client';
@@ -12,7 +12,8 @@ export default function Signup() {
   const { t } = useTranslation();
   const { signup } = useAuth();
   const nav = useNavigate();
-  const [role, setRole] = useState<'CUSTOMER' | 'VENDOR'>('CUSTOMER');
+  const [sp] = useSearchParams();
+  const [role, setRole] = useState<'CUSTOMER' | 'VENDOR'>(sp.get('role') === 'VENDOR' ? 'VENDOR' : 'CUSTOMER');
   const [f, setF] = useState({ name: '', phone: '', email: '', password: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

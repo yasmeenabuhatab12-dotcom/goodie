@@ -58,7 +58,7 @@ ordersRouter.get('/mine', async (req, res, next) => {
   try {
     const orders = await prisma.order.findMany({
       where: { customerId: req.user!.id },
-      include: { bag: { include: { vendor: true } } },
+      include: { bag: { include: { vendor: true } }, review: true },
       orderBy: { createdAt: 'desc' },
     });
     res.json({ orders: orders.map((o) => ({ ...serializeOrder(o), qr: qrPayload(o.id, o.pickupCode) })) });
@@ -67,7 +67,7 @@ ordersRouter.get('/mine', async (req, res, next) => {
 
 ordersRouter.get('/:id', async (req, res, next) => {
   try {
-    const o = await prisma.order.findUnique({ where: { id: String(req.params.id) }, include: { bag: { include: { vendor: true } } } });
+    const o = await prisma.order.findUnique({ where: { id: String(req.params.id) }, include: { bag: { include: { vendor: true } }, review: true } });
     if (!o || o.customerId !== req.user!.id) throw notFound('ORDER_NOT_FOUND', 'Order not found');
     res.json({ order: { ...serializeOrder(o), qr: qrPayload(o.id, o.pickupCode) } });
   } catch (e) { next(e); }
@@ -95,3 +95,17 @@ ordersRouter.post('/:id/cancel', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+
+ordersRouter.post('/:id/review', validate(z.object({
+  rating: z.number().int().min(1, 'Choose 1 to 5 stars').max(5, 'Choose 1 to 5 stars'),
+  comment: z.string().trim().max(500).optional().transform((v) => v || undefined),
+})), async (req, res, next) => {
+  try {
+    const o = await prisma.order.findUnique({ where: { id: String(req.params.id) }, include: { bag: true, review: true } });
+    if (!o || o.customerId !== req.user!.id) throw notFound('ORDER_NOT_FOUND', 'Order not found');
+    if (o.status !== 'COLLECTED') throw conflict('REVIEW_NOT_ALLOWED', 'You can rate an order after you collect it');
+    if (o.review) throw conflict('ALREADY_REVIEWED', 'You already rated this order');
+    const review = await prisma.review.create({ data: { orderId: o.id, vendorId: o.bag.vendorId, rating: req.body.rating, comment: req.body.comment } });
+    res.status(201).json({ review: { rating: review.rating, comment: review.comment, createdAt: review.createdAt } });
+  } catch (e) { next(e); }
+});
