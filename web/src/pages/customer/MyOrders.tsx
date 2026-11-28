@@ -43,7 +43,7 @@ export default function MyOrders() {
         {error ? <ErrorState message={error} onRetry={reload} />
           : loading && !data ? <ListSkeleton n={3} />
           : orders.length === 0 ? <EmptyState icon={<IconReceipt width={36} height={36} />} title={t('orders.emptyTitle')} body={t('orders.emptyBody')}
-              action={<Link to="/" className="inline-flex min-h-[44px] items-center rounded-2xl bg-brand-700 px-5 font-semibold text-white">{t("orders.browse")}</Link>} />
+              action={<Link to="/explore" className="inline-flex min-h-[44px] items-center rounded-2xl bg-brand-700 px-5 font-semibold text-white">{t("orders.browse")}</Link>} />
           : (
             <div className="space-y-6">
               {upcoming.length > 0 && <section><h2 className="mb-2 font-bold text-ink-soft">{t('orders.upcoming')}</h2><ul className="space-y-3">{upcoming.map((o) => <li key={o.id}><OrderRow o={o} /></li>)}</ul></section>}

@@ -148,7 +148,7 @@ async function overflowCheck(page, label) {
   try {
     const c = await newPhone(browser, 'ar');
     await login(c, '0781000001');
-    await c.goto(`${BASE}/?hood=ABDOUN`);
+    await c.goto(`${BASE}/explore?hood=ABDOUN`);
     const card = c.locator('[data-testid=bag-card]', { hasText: bagTitle });
     await card.waitFor();
     await c.screenshot({ path: `${OUT}/07-customer-list-ar.png` });
@@ -224,8 +224,8 @@ async function overflowCheck(page, label) {
   try {
     const anyBag = (await (await fetch(`${API}/bags`)).json()).bags[0];
     const roles = [
-      { phone: null, pages: ['/', '/?view=map', `/bags/${anyBag.id}`, `/shops/${anyBag.vendorId}`, '/login', '/signup', '/how-it-works', '/partners', '/faq', '/terms', '/privacy'] },
-      { phone: '0781000001', pages: ['/orders', '/?hood=DABOUQ&cat=HOTEL'] },
+      { phone: null, pages: ['/', '/explore', '/explore?view=map', `/bags/${anyBag.id}`, `/shops/${anyBag.vendorId}`, '/login', '/signup', '/how-it-works', '/partners', '/faq', '/terms', '/privacy'] },
+      { phone: '0781000001', pages: ['/orders', '/explore?hood=DABOUQ&cat=HOTEL'] },
       { phone: '0791000001', pages: ['/vendor', '/vendor/bags/new', '/vendor/pickups', '/vendor/profile'] },
       { phone: '0790000000', pages: ['/admin', '/admin?tab=APPROVED', `/admin/vendors/${anyBag.vendorId}`] },
     ];

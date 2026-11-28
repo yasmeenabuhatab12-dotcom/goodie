@@ -42,7 +42,7 @@ export default function ShopPage() {
         </section>
         <h2 className="pt-2 text-lg font-bold">{t('shop.bags')}</h2>
         {bags.length === 0
-          ? <EmptyState icon={<IconBag width={36} height={36} />} title={t('shop.noBags')} body={t('shop.noBagsBody')} action={<Link to="/" className="font-semibold text-brand-700 underline">{t('orders.browse')}</Link>} />
+          ? <EmptyState icon={<IconBag width={36} height={36} />} title={t('shop.noBags')} body={t('shop.noBagsBody')} action={<Link to="/explore" className="font-semibold text-brand-700 underline">{t('orders.browse')}</Link>} />
           : <ul className="space-y-3">{bags.map((b) => <li key={b.id}><BagCard bag={b} /></li>)}</ul>}
         {reviews.length > 0 && (
           <section className="rounded-card bg-white p-4 shadow-card">

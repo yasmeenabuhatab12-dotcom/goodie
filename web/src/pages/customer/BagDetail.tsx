@@ -26,7 +26,7 @@ export default function BagDetail() {
 
   if (loading && !data) return <div className="grid min-h-[50vh] place-items-center text-brand-700"><Spinner /></div>;
   if (error || !data) return error?.includes(t('errors.BAG_NOT_FOUND'))
-    ? <EmptyState icon={<IconBag width={36} height={36} />} title={t('bag.notFound')} action={<Link to="/" className="font-semibold text-brand-700 underline">{t('orders.browse')}</Link>} />
+    ? <EmptyState icon={<IconBag width={36} height={36} />} title={t('bag.notFound')} action={<Link to="/explore" className="font-semibold text-brand-700 underline">{t('orders.browse')}</Link>} />
     : <ErrorState message={error ?? ''} onRetry={reload} />;
 
   const b = data.bag; const v = b.vendor!;

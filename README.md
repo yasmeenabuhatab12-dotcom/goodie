@@ -71,7 +71,7 @@ server/                     Express + Prisma API (TypeScript)
   src/lib/                  time (Asia/Amman), money, pickup codes, phone parsing, JWT
   src/jobs/                 card-hold expiry job (ready for Stage 2, no-op today)
   tests/api.test.ts         business-rule and race-condition tests
-web/                        React + Vite + Tailwind PWA
+web/                        React + Vite + Tailwind PWA ("/" = marketing homepage, "/explore" = bag list)
   src/i18n/ar.json, en.json All UI text (Arabic default, RTL)
   src/pages/                customer, vendor, admin, auth screens
   src/components/           BagCard, BagMap (Leaflet/OSM), QrCode, CodeScanner, UI kit

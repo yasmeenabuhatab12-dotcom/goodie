@@ -31,7 +31,7 @@ export default function Signup() {
     setBusy(true);
     try {
       await signup({ ...f, email: f.email || undefined, role });
-      nav(role === 'VENDOR' ? '/vendor' : '/', { replace: true });
+      nav(role === 'VENDOR' ? '/vendor' : '/explore', { replace: true });
     } catch (e) {
       setErr(errorText(e));
       setFieldErr(serverFieldErrors(e));

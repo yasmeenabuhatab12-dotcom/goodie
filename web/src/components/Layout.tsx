@@ -51,9 +51,9 @@ export function Layout() {
       { to: '/vendor/profile', icon: <CategoryIcon category={vendor?.category ?? 'BAKERY'} size={22} />, label: t('nav.shop') },
     ] : user?.role === 'ADMIN' ? [
       { to: '/admin', icon: <IconShield />, label: t('nav.admin') },
-      { to: '/', icon: <IconSearch />, label: t('nav.browse'), end: true },
+      { to: '/explore', icon: <IconSearch />, label: t('nav.browse'), end: true },
     ] : [
-      { to: '/', icon: <IconSearch />, label: t('nav.browse'), end: true },
+      { to: '/explore', icon: <IconSearch />, label: t('nav.browse'), end: true },
       { to: '/orders', icon: <IconReceipt />, label: t('nav.orders') },
     ];
 

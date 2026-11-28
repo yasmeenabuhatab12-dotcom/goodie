@@ -18,8 +18,16 @@ import VendorReview from './pages/admin/VendorReview';
 import ShopProfile from './pages/vendor/ShopProfile';
 import ShopPage from './pages/customer/ShopPage';
 import { Faq, HowItWorks, Partners, Privacy, Terms } from './pages/info/InfoPages';
+import Landing from './pages/Landing';
 
-export const homeFor = (role?: Role) => (role === 'VENDOR' ? '/vendor' : role === 'ADMIN' ? '/admin' : '/');
+export const homeFor = (role?: Role) => (role === 'VENDOR' ? '/vendor' : role === 'ADMIN' ? '/admin' : '/explore');
+
+/** "/": marketing homepage for visitors; signed-in users go straight to their home screen. */
+function Home() {
+  const { user, ready } = useAuth();
+  if (!ready) return <div className="grid min-h-[100dvh] place-items-center text-brand-700"><Spinner /></div>;
+  return user ? <Navigate to={homeFor(user.role)} replace /> : <Landing />;
+}
 
 function Guard({ role, children }: { role: Role; children: ReactNode }) {
   const { user, ready } = useAuth();
@@ -35,8 +43,9 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/" element={<Home />} />
       <Route element={<Layout />}>
-        <Route path="/" element={<Browse />} />
+        <Route path="/explore" element={<Browse />} />
         <Route path="/bags/:id" element={<BagDetail />} />
         <Route path="/orders" element={<Guard role="CUSTOMER"><MyOrders /></Guard>} />
         <Route path="/orders/:id" element={<Guard role="CUSTOMER"><OrderDetail /></Guard>} />

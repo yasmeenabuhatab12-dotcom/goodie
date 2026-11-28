@@ -15,6 +15,13 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 export function createApp() {
   const app = express();
   app.use(cors());
+  if (process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
+    app.use((req, res, next) => {
+      const t = Date.now();
+      res.on('finish', () => console.log(`${req.method} ${req.originalUrl.split('?')[0]} ${res.statusCode} ${Date.now() - t}ms`));
+      next();
+    });
+  }
   app.use('/api/uploads', uploadsRouter); // has its own larger body limit
   app.use(express.json({ limit: '100kb' }));
   app.use(optionalAuth);

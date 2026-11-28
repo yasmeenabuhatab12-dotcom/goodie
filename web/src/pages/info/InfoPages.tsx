@@ -44,7 +44,7 @@ export function HowItWorks() {
         {c.why.map((w) => (
           <section key={w.t} className="rounded-card bg-white p-4 shadow-card"><h2 className="font-bold text-brand-700">{w.t}</h2><p className="text-ink-soft">{w.d}</p></section>
         ))}
-        <Link to="/" className="flex min-h-[52px] items-center justify-center rounded-2xl bg-accent-500 text-lg font-bold text-white" data-testid="how-cta">{t('info.browseNow')}</Link>
+        <Link to="/explore" className="flex min-h-[52px] items-center justify-center rounded-2xl bg-accent-500 text-lg font-bold text-white" data-testid="how-cta">{t('info.browseNow')}</Link>
       </div>
     </div>
   );

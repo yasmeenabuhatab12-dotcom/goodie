@@ -244,7 +244,7 @@
     "HALAL": "Halal"
   },
   "errors": {
-    "NETWORK": "Couldn't connect. Check your internet and try again.",
+    "NETWORK": "Couldn't reach the Goodie server. If you're on Wi-Fi, try mobile data — some networks block the site's temporary address.",
     "SERVER_ERROR": "Something went wrong on our side. Please try again.",
     "UNAUTHORIZED": "Please log in",
     "FORBIDDEN": "You don't have access to this",
@@ -351,7 +351,8 @@
     "bags": "bags of food",
     "saved": "JOD saved by customers",
     "co2": "kg CO₂e avoided",
-    "shops": "partner shops waiting for you"
+    "shops": "partner shops waiting for you",
+    "shopsShort": "partner shops"
   },
   "info": {
     "how": "How it works",
