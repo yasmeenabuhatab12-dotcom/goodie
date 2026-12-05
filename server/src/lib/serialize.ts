@@ -1,9 +1,11 @@
 import type { Bag, Vendor, Order, User } from '@prisma/client';
 import { distanceKm } from './geo.js';
 import { reservationsCloseAt } from './time.js';
+import { mustVerifyEmail } from './emailVerification.js';
 
 export const publicUser = (u: User) => ({
   id: u.id, name: u.name, phone: u.phone, email: u.email, role: u.role, language: u.language, createdAt: u.createdAt,
+  emailVerified: !!u.emailVerifiedAt, mustVerifyEmail: mustVerifyEmail(u),
 });
 
 export const publicVendor = (v: Vendor) => ({

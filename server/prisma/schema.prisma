@@ -75,6 +75,17 @@ model User {
   language     Language @default(ar)
   createdAt    DateTime @default(now())
 
+  /// Set once the owner typed the 6-digit code we emailed them
+  emailVerifiedAt     DateTime?
+  /// HMAC of the latest code; cleared once used
+  emailCodeHash       String?
+  emailCodeExpiresAt  DateTime?
+  emailCodeAttempts   Int       @default(0)
+  emailCodeSentAt     DateTime?
+  /// Codes sent since emailCodeWindowStart (caps sends at 5 a day)
+  emailCodeSendCount  Int       @default(0)
+  emailCodeWindowStart DateTime?
+
   vendor Vendor?
   orders Order[]
 }

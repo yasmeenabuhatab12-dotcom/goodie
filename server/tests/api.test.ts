@@ -431,3 +431,75 @@ describe('impact stats', () => {
     expect(r.body.partnerShops).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('email code verification', () => {
+  const codeFor = (to: string) => outbox.filter((m) => m.to === to && m.kind === 'verifyCode').at(-1)!.subject.match(/\d{6}/)![0];
+  const on = () => { process.env.EMAIL_VERIFICATION = 'on'; };
+  const off = () => { delete process.env.EMAIL_VERIFICATION; };
+
+  it('is off without real email settings, so sign-ups are not blocked', async () => {
+    off();
+    const tok = await signup('CUSTOMER');
+    const me = (await request(app).get('/api/auth/me').set(auth(tok))).body.user;
+    expect(me.mustVerifyEmail).toBe(false);
+    expect((await request(app).get('/api/orders/mine').set(auth(tok))).status).toBe(200);
+  });
+
+  it('emails a code at sign-up, blocks orders and shop setup until it is typed, then welcomes', async () => {
+    on();
+    try {
+      const ph = phone(); const email = `v${ph.slice(1)}@test.jo`;
+      const res = await request(app).post('/api/auth/signup').send({ name: 'Code User', phone: ph, password: 'password123', role: 'VENDOR', email });
+      expect(res.body.user.mustVerifyEmail).toBe(true);
+      const tok = res.body.token as string;
+      expect(outbox.filter((m) => m.to === email).map((m) => m.kind)).toEqual(['verifyCode']);
+      expect((await request(app).get('/api/vendor/profile').set(auth(tok))).body.error.code).toBe('EMAIL_NOT_VERIFIED');
+
+      const wrong = await request(app).post('/api/auth/email/verify').set(auth(tok)).send({ code: '000000' === codeFor(email) ? '111111' : '000000' });
+      expect(wrong.body.error.code).toBe('CODE_WRONG');
+      expect((await request(app).post('/api/auth/email/send-code').set(auth(tok))).body.error.code).toBe('CODE_TOO_SOON');
+
+      const ok = await request(app).post('/api/auth/email/verify').set(auth(tok)).send({ code: codeFor(email).split('').join(' ') });
+      expect(ok.status).toBe(200);
+      expect(ok.body.user.mustVerifyEmail).toBe(false);
+      expect(ok.body.user.emailVerified).toBe(true);
+      expect(outbox.filter((m) => m.to === email).at(-1)!.kind).toBe('welcomeBusiness');
+      expect((await request(app).get('/api/vendor/profile').set(auth(tok))).status).not.toBe(403);
+    } finally { off(); }
+  });
+
+  it('locks a code after 5 wrong tries and expires old codes', async () => {
+    on();
+    try {
+      const tok = await signup('CUSTOMER');
+      const me = await prisma.user.findFirstOrThrow({ where: { id: (await request(app).get('/api/auth/me').set(auth(tok))).body.user.id } });
+      for (let i = 0; i < 5; i++) await request(app).post('/api/auth/email/verify').set(auth(tok)).send({ code: 'abc' });
+      expect((await request(app).post('/api/auth/email/verify').set(auth(tok)).send({ code: codeFor(me.email!) })).body.error.code).toBe('TOO_MANY_ATTEMPTS');
+      // A new code (after the 1-minute wait) works again, but not once it is 15 minutes old.
+      await prisma.user.update({ where: { id: me.id }, data: { emailCodeSentAt: new Date(Date.now() - 61_000) } });
+      expect((await request(app).post('/api/auth/email/send-code').set(auth(tok))).status).toBe(200);
+      await prisma.user.update({ where: { id: me.id }, data: { emailCodeExpiresAt: new Date(Date.now() - 1000) } });
+      expect((await request(app).post('/api/auth/email/verify').set(auth(tok)).send({ code: codeFor(me.email!) })).body.error.code).toBe('CODE_EXPIRED');
+    } finally { off(); }
+  });
+
+  it('asks again when the email is changed, and caps codes at 5 a day', async () => {
+    on();
+    try {
+      const tok = await signup('CUSTOMER');
+      const id = (await request(app).get('/api/auth/me').set(auth(tok))).body.user.id;
+      await prisma.user.update({ where: { id }, data: { emailVerifiedAt: new Date() } });
+      const email = `new${Date.now()}${n++}@test.jo`;
+      const res = await request(app).patch('/api/auth/me').set(auth(tok)).send({ email });
+      expect(res.body.user.mustVerifyEmail).toBe(true);
+      expect(outbox.some((m) => m.to === email && m.kind === 'verifyCode')).toBe(true);
+      await prisma.user.update({ where: { id }, data: { emailCodeSendCount: 5, emailCodeSentAt: new Date(Date.now() - 61_000) } });
+      expect((await request(app).post('/api/auth/email/send-code').set(auth(tok))).body.error.code).toBe('TOO_MANY_CODES');
+    } finally { off(); }
+  });
+
+  it('never blocks admins', async () => {
+    on();
+    try { expect((await request(app).get('/api/auth/me').set(auth(adminToken))).body.user.mustVerifyEmail).toBe(false); } finally { off(); }
+  });
+});

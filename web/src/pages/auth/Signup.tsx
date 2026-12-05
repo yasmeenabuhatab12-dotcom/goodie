@@ -31,8 +31,9 @@ export default function Signup() {
     if (Object.keys(fe).length) return;
     setBusy(true);
     try {
-      await signup({ ...f, email: f.email.trim(), role });
-      nav(role === 'VENDOR' ? '/vendor' : '/explore', { replace: true });
+      const { user } = await signup({ ...f, email: f.email.trim(), role });
+      const home = role === 'VENDOR' ? '/vendor' : '/explore';
+      nav(user.mustVerifyEmail ? '/verify-email' : home, { replace: true, state: { from: home } });
     } catch (e) {
       setErr(errorText(e));
       setFieldErr(serverFieldErrors(e));
@@ -68,8 +69,6 @@ export default function Signup() {
         <Field label={t('auth.password')} hint={t('auth.passwordHint')} error={fieldErr.password}>
           <Input name="password" type="password" autoComplete="new-password" value={f.password} onChange={set('password')} aria-invalid={!!fieldErr.password} required />
         </Field>
-        {/* TODO(OTP): verify the phone by SMS here before creating the account (Stage 2). */}
-        <p className="text-xs text-ink-soft">{t('auth.otpSoon')}</p>
         <Button type="submit" className="w-full" loading={busy}>{t('auth.signup')}</Button>
         <p className="text-center text-ink-soft">{t('auth.haveAccount')} <Link to="/login" className="font-semibold text-brand-700 underline">{t('auth.login')}</Link></p>
       </form>
