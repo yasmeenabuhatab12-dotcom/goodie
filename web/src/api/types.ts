@@ -2,7 +2,7 @@ export type Role = 'CUSTOMER' | 'VENDOR' | 'ADMIN';
 export type Category = 'BAKERY' | 'SWEETS' | 'RESTAURANT' | 'CAFE' | 'HOTEL' | 'SUPERMARKET';
 export type Neighbourhood = 'ABDOUN' | 'SWEIFIEH' | 'JABAL_AMMAN' | 'SHMEISANI' | 'ABDALI' | 'KHALDA' | 'TLA_AL_ALI' | 'JUBEIHA' | 'AL_BALAD' | 'DABOUQ';
 export type OrderStatus = 'RESERVED' | 'PAID' | 'COLLECTED' | 'NO_SHOW' | 'CANCELLED' | 'REFUNDED';
-export type VendorStatus = 'PENDING' | 'APPROVED' | 'SUSPENDED';
+export type VendorStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 
 export const CATEGORIES: Category[] = ['BAKERY', 'SWEETS', 'RESTAURANT', 'CAFE', 'HOTEL', 'SUPERMARKET'];
 export const NEIGHBOURHOODS: Neighbourhood[] = ['ABDOUN', 'SWEIFIEH', 'JABAL_AMMAN', 'SHMEISANI', 'ABDALI', 'KHALDA', 'TLA_AL_ALI', 'JUBEIHA', 'AL_BALAD', 'DABOUQ'];
@@ -20,6 +20,8 @@ export interface Vendor {
   id: string; businessName: string; businessNameAr?: string | null; category: Category; neighbourhood: Neighbourhood;
   lat: number; lng: number; address: string; logoUrl?: string | null; status: VendorStatus; cashEnabled: boolean;
   ratingAvg?: number | null; ratingCount?: number;
+  /** Owner/admin only: the admin's message when rejected or suspended. */
+  reviewNote?: string | null; submittedAt?: string; reviewedAt?: string | null;
 }
 export interface Bag {
   id: string; vendorId: string; titleAr: string; titleEn: string; descriptionAr?: string | null; descriptionEn?: string | null;
@@ -33,6 +35,6 @@ export interface Order {
   customer?: { id: string; name: string; phone: string };
   review?: { rating: number; comment?: string | null } | null;
 }
-export interface AdminVendor extends Vendor { createdAt: string; owner: { name: string; phone: string; email?: string | null } }
+export interface AdminVendor extends Vendor { createdAt: string; changedAfterApprovalAt?: string | null; owner: { name: string; phone: string; email?: string | null } }
 
 export interface PublicReview { rating: number; comment?: string | null; createdAt: string; by: string }

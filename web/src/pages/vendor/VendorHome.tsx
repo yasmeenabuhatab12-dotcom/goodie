@@ -9,20 +9,12 @@ import { bagTitle, jod, pickupWindow } from '../../lib/format';
 import { Badge, Button, EmptyState, ErrorState, ListSkeleton, Toast } from '../../components/ui';
 import { IconBag, IconBolt, IconClock, IconMinus, IconPlus } from '../../components/Icons';
 import Onboarding from './Onboarding';
+import ApplicationStatus from './ApplicationStatus';
 
 export default function VendorHome() {
-  const { vendor, refresh } = useAuth();
-  const { t } = useTranslation();
-  const [checking, setChecking] = useState(false);
+  const { vendor } = useAuth();
   if (!vendor) return <Onboarding />;
-  if (vendor.status !== 'APPROVED') {
-    const susp = vendor.status === 'SUSPENDED';
-    return (
-      <EmptyState icon={<IconClock width={36} height={36} />} title={t(susp ? 'onboarding.suspendedTitle' : 'onboarding.pendingTitle')}
-        body={t(susp ? 'onboarding.suspendedBody' : 'onboarding.pendingBody')}
-        action={!susp && <Button variant="outline" size="md" loading={checking} onClick={async () => { setChecking(true); await refresh(); setChecking(false); }} data-testid="check-status">{t('onboarding.refresh')}</Button>} />
-    );
-  }
+  if (vendor.status !== 'APPROVED') return <ApplicationStatus vendor={vendor} />;
   return <MyBags />;
 }
 

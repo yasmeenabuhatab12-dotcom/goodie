@@ -33,11 +33,19 @@ export default function ShopProfile() {
           {t('profile.viewPublic')}
         </Link>
       )}
+      {vendor.reviewNote && (vendor.status === 'REJECTED' || vendor.status === 'SUSPENDED') && (
+        <div className="rounded-card border-2 border-red-200 bg-red-50 p-4">
+          <p className="text-sm font-semibold text-red-800">{t('application.noteFromGoodie')}</p>
+          <p className="mt-1 whitespace-pre-line">{vendor.reviewNote}</p>
+        </div>
+      )}
+      {vendor.status === 'APPROVED' && <p className="text-sm text-ink-soft">{t('profile.changesChecked')}</p>}
       <h2 className="pt-2 text-lg font-bold">{t('profile.edit')}</h2>
-      <ShopForm key={formKey} initial={valuesFromVendor(vendor)} submitLabel={t('app.save')}
+      <ShopForm key={formKey} submitLabel={vendor.status === 'REJECTED' ? t('application.resubmit') : t('app.save')} initial={valuesFromVendor(vendor)}
         onSubmit={async (f) => {
           const { vendor: v } = await api<{ vendor: Vendor }>('/vendor/profile', { method: 'PATCH', body: f });
-          setVendor(v); setFormKey((k) => k + 1); setToast(t('profile.saved'));
+          setVendor(v); setFormKey((k) => k + 1);
+          setToast(t(vendor.status === 'REJECTED' && v.status === 'PENDING' ? 'application.resubmitted' : 'profile.saved'));
         }} />
       <Toast msg={toast} onDone={() => setToast(null)} />
     </div>

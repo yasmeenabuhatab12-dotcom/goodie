@@ -10,7 +10,7 @@ export default function Onboarding() {
   return (
     <div className="space-y-4 px-4 pt-5">
       <div><h1 className="text-xl font-bold">{t('onboarding.title')}</h1><p className="text-ink-soft">{t('onboarding.sub')}</p></div>
-      <ShopForm initial={valuesFromVendor()} submitLabel={t('onboarding.submit')}
+      <ShopForm isNew initial={valuesFromVendor()} submitLabel={t('onboarding.submit')}
         onSubmit={async (f) => { const { vendor } = await api<{ vendor: Vendor }>('/vendor/profile', { body: f }); setVendor(vendor); }} />
     </div>
   );

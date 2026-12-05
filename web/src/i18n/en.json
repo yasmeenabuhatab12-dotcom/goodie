@@ -120,12 +120,13 @@
     "REFUNDED": "Refunded",
     "PENDING": "Pending review",
     "APPROVED": "Approved",
-    "SUSPENDED": "Suspended"
+    "SUSPENDED": "Suspended",
+    "REJECTED": "Needs changes"
   },
   "onboarding": {
     "title": "Tell us about your shop",
     "sub": "We usually review applications within one working day.",
-    "businessName": "Business name (English)",
+    "businessName": "Business name (English, optional)",
     "businessNameAr": "Business name (Arabic)",
     "category": "Type of business",
     "neighbourhood": "Neighbourhood",
@@ -139,7 +140,15 @@
     "pendingBody": "Thanks for joining Goodie! Our team will review your shop and activate your account soon.",
     "suspendedTitle": "Account suspended",
     "suspendedBody": "Please contact the Goodie team to reactivate your account.",
-    "refresh": "Check status"
+    "refresh": "Check status",
+    "nameHint": "One name is enough, Arabic or English",
+    "nameRequired": "Enter your business name in Arabic or English",
+    "addressShort": "Add a street name or a nearby landmark so customers can find you",
+    "pinRequired": "Tap the map on your shop, or use your current location",
+    "pinPlaced": "Pin placed ✓ Drag it if it's not exactly on your shop",
+    "useMyLocation": "Use my location",
+    "outsideAmman": "Your location seems to be outside Amman. Tap the map on your shop instead.",
+    "locationDenied": "We couldn't get your location. Tap the map on your shop instead."
   },
   "vendor": {
     "myBags": "My bags",
@@ -207,7 +216,33 @@
     "emptyBody": "All vendors have been reviewed.",
     "owner": "Owner",
     "submitted": "Submitted",
-    "review": "Review details"
+    "review": "Review details",
+    "reject": "Ask for changes",
+    "unfinished": "Not finished",
+    "unfinishedHint": "These business owners created an account but never sent their shop details. A quick call often helps.",
+    "signedUp": "Signed up",
+    "emptyOther": "Nothing here",
+    "approvedToast": "{{name}} is approved and live",
+    "rejectedToast": "Sent back to {{name}} with your note",
+    "suspendedToast": "{{name}} is suspended",
+    "checkedToast": "Marked as checked",
+    "yourNote": "Your note to the owner",
+    "changed": "Details changed",
+    "changedHint": "The owner changed the name, address or map pin after approval.",
+    "changedCount_one": "1 approved shop changed its details. Check it below.",
+    "changedCount_other": "{{count}} approved shops changed their details. Check them below.",
+    "markChecked": "Looks fine",
+    "rejectTitle": "What should the owner fix?",
+    "suspendTitle": "Why are you suspending this shop?",
+    "reasonHint": "The owner will see this message.",
+    "reasonPlaceholder": "e.g. Please move the map pin onto your shop",
+    "reasonRequired": "Write a short note so the owner knows what to fix",
+    "quickReasons": [
+      "Please move the map pin onto your shop",
+      "Please add a clearer address or landmark",
+      "Please add your shop's real name",
+      "We couldn't reach you by phone. Please call us back"
+    ]
   },
   "category": {
     "BAKERY": "Bakeries",
@@ -286,14 +321,17 @@
     "REVIEW_NOT_ALLOWED": "You can rate an order after you collect it",
     "ALREADY_REVIEWED": "You already rated this order",
     "WRONG_PASSWORD": "Your current password is incorrect",
-    "PASSWORD_NOT_ALLOWED": "Please choose a different new password"
+    "PASSWORD_NOT_ALLOWED": "Please choose a different new password",
+    "NAME_REQUIRED": "Enter your business name in Arabic or English",
+    "NOTE_REQUIRED": "Write a short note so the owner knows what to fix"
   },
   "profile": {
     "edit": "Edit shop details",
     "viewPublic": "See your shop page as customers see it",
     "saved": "Changes saved ✓",
     "logoUrl": "Shop logo link (optional)",
-    "logoHint": "Without a logo we'll show your food-type icon"
+    "logoHint": "Without a logo we'll show your food-type icon",
+    "changesChecked": "Changes to your name, address or map pin go live right away. The Goodie team will double-check them."
   },
   "review": {
     "cash": "Cash at pickup",
@@ -377,5 +415,19 @@
     "changed": "Password changed",
     "demoTitle": "Change your password now",
     "demoBody": "This admin account still uses the demo password that's printed in the public README. Anyone could log in. Tap here to change it."
+  },
+  "application": {
+    "stepSubmitted": "Application sent",
+    "stepReview": "Goodie reviews your shop",
+    "needsChanges": "A few details need fixing (see below)",
+    "stepLive": "Your shop goes live",
+    "stepLiveSub": "Then you can post your first surprise bag",
+    "rejectedTitle": "Your application needs a few changes",
+    "rejectedBody": "Fix the details below and send it again. We'll review it straight away.",
+    "noteFromGoodie": "Message from the Goodie team",
+    "questions": "Questions about your application?",
+    "fixTitle": "Update your shop details",
+    "resubmit": "Send for review again",
+    "resubmitted": "Sent for review again ✓"
   }
 }
