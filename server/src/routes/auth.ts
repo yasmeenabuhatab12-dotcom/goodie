@@ -7,8 +7,9 @@ import { signToken } from '../lib/jwt.js';
 import { ApiError, conflict, unauthorized } from '../lib/errors.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/auth.js';
-import { publicUser, publicVendor } from '../lib/serialize.js';
+import { publicUser, ownerVendor } from '../lib/serialize.js';
 import { vendorRatings } from '../lib/ratings.js';
+import { DEMO_PASSWORD } from '../demo/data.js';
 
 export const authRouter = Router();
 
@@ -29,9 +30,13 @@ const signupSchema = z.object({
 
 async function withVendor(userId: string) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { vendor: true } });
-  if (!user.vendor) return { user: publicUser(user), vendor: null };
+  // Admins still on the public demo password get a "change your password" banner.
+  const pub = user.role === 'ADMIN'
+    ? { ...publicUser(user), usesDemoPassword: await bcrypt.compare(DEMO_PASSWORD, user.passwordHash) }
+    : publicUser(user);
+  if (!user.vendor) return { user: pub, vendor: null };
   const rating = (await vendorRatings([user.vendor.id])).get(user.vendor.id) ?? { ratingAvg: null, ratingCount: 0 };
-  return { user: publicUser(user), vendor: { ...publicVendor(user.vendor), ...rating } };
+  return { user: pub, vendor: { ...ownerVendor(user.vendor), ...rating } };
 }
 
 authRouter.post('/signup', validate(signupSchema), async (req, res, next) => {
@@ -75,6 +80,23 @@ authRouter.patch('/me', requireAuth, validate(z.object({
   try {
     await prisma.user.update({ where: { id: req.user!.id }, data: req.body });
     res.json(await withVendor(req.user!.id));
+  } catch (e) { next(e); }
+});
+
+authRouter.post('/password', requireAuth, validate(z.object({
+  currentPassword: z.string().min(1, 'Enter your current password'),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters').max(100),
+})), async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body as { currentPassword: string; newPassword: string };
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+    if (!user) throw unauthorized('Account no longer exists');
+    if (!(await bcrypt.compare(currentPassword, user.passwordHash)))
+      throw new ApiError(400, 'WRONG_PASSWORD', 'Your current password is incorrect', [{ field: 'currentPassword', message: 'incorrect' }]);
+    if (newPassword === DEMO_PASSWORD || newPassword === currentPassword)
+      throw new ApiError(400, 'PASSWORD_NOT_ALLOWED', 'Please choose a new password', [{ field: 'newPassword', message: 'choose another' }]);
+    await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(newPassword, 10) } });
+    res.json(await withVendor(user.id));
   } catch (e) { next(e); }
 });
 

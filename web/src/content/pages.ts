@@ -10,7 +10,9 @@ type Section = { h: string; p?: string; list?: string[] };
 export interface InfoPage { title: string; intro?: string; sections: Section[]; updated?: string }
 
 /** Public contact email shown on info pages. Empty = hidden. TODO: set a real address before launch. */
-export const CONTACT_EMAIL = '';
+export const CONTACT_EMAIL: string = '';
+/** WhatsApp number shop owners can message about their application, e.g. '+962790000000'. Empty = hidden. */
+export const SUPPORT_WHATSAPP: string = '';
 
 export const HOW: Record<Lang, { title: string; intro: string; steps: { t: string; d: string }[]; why: { t: string; d: string }[] }> = {
   ar: {

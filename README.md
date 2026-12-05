@@ -20,7 +20,18 @@ All accounts use the password **`Goodie2026!`**. You can type phone numbers in a
 | Customer | Lina Mansour | `0781000001` | Arabic UI |
 | Customer | Omar Nasser | `0771000002` | English UI |
 
-To try the **new-vendor flow**, sign up on `/signup` with "I own a business", fill in the shop form, then log in as the admin to approve it.
+To try the **new-vendor flow**, sign up on `/signup` with "I own a business", fill in the shop form, then log in as the admin to approve it or ask for changes.
+
+> **Live site:** the demo password is public, so change the admin's password from the account screen (person icon, top bar) on the live site. Admins still on the demo password see a red warning until they do. Set `ADMIN_PASSWORD` in Vercel so a freshly seeded database never gets the demo password for the admin.
+
+### Business registration flow
+
+1. Owner signs up as a business, then sends the shop form. One name (Arabic or English) is enough, and they must place the map pin themselves (or use "Use my location").
+2. The application waits under **Pending review** in `/admin`, oldest first, and the Admin tab shows a count. Owners who made an account but never sent the form are under **Not finished**, with call and WhatsApp buttons.
+3. Admin **approves**, or **asks for changes** with a note. The owner sees the note, fixes the details, and the shop goes back to Pending.
+4. If an approved shop later changes its name, address or pin, it stays live but shows **Details changed** to the admin until marked "Looks fine".
+
+Set `SUPPORT_WHATSAPP` / `CONTACT_EMAIL` in `web/src/content/pages.ts` to show owners a way to contact you while they wait.
 
 ---
 
@@ -107,7 +118,7 @@ All errors return `{ "error": { "code": "BAG_SOLD_OUT", "message": "Sorry, this 
 | PATCH | `/api/vendor/bags/:id`, `/api/vendor/bags/:id/active` | approved vendor |
 | GET | `/api/vendor/pickups/today` · POST `/api/vendor/pickups/lookup` | vendor |
 | POST | `/api/vendor/orders/:id/collect`, `/api/vendor/orders/:id/no-show` | vendor |
-| GET | `/api/admin/vendors?status=` · PATCH `/api/admin/vendors/:id/status` | admin |
+| GET | `/api/admin/vendors?status=` · PATCH `/api/admin/vendors/:id/status` (`note` required to reject) · GET `/api/admin/unfinished` · POST `/api/admin/vendors/:id/checked` | admin |
 
 ## Deployment (Vercel)
 

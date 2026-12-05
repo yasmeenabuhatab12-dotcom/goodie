@@ -4,31 +4,63 @@ import { prisma } from '../lib/prisma.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { notFound } from '../lib/errors.js';
-import { publicVendor, serializeBag } from '../lib/serialize.js';
+import { ownerVendor, serializeBag } from '../lib/serialize.js';
+import { badRequest } from '../lib/errors.js';
 import { vendorRatings } from '../lib/ratings.js';
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth, requireRole('ADMIN'));
 
-adminRouter.get('/vendors', validate(z.object({ status: z.enum(['PENDING', 'APPROVED', 'SUSPENDED']).optional() }), 'query'), async (req, res, next) => {
+const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED'] as const;
+
+const adminVendor = (v: Awaited<ReturnType<typeof prisma.vendor.findUniqueOrThrow>> & { user: { name: string; phone: string; email: string | null } }) => ({
+  ...ownerVendor(v), createdAt: v.createdAt, changedAfterApprovalAt: v.changedAfterApprovalAt,
+  owner: { name: v.user.name, phone: v.user.phone, email: v.user.email },
+});
+
+adminRouter.get('/vendors', validate(z.object({ status: z.enum(STATUSES).optional() }), 'query'), async (req, res, next) => {
   try {
     const { status } = (req as any).validQuery;
     const vendors = await prisma.vendor.findMany({
-      where: status ? { status } : {}, include: { user: true }, orderBy: { createdAt: 'desc' },
+      where: status ? { status } : {}, include: { user: true },
+      // Oldest application first, so nobody waits longest; approved shops with fresh changes on top.
+      orderBy: status === 'PENDING' ? [{ submittedAt: 'asc' }]
+        : status === 'APPROVED' ? [{ changedAfterApprovalAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }]
+        : [{ createdAt: 'desc' }],
     });
-    res.json({
-      vendors: vendors.map((v) => ({ ...publicVendor(v), createdAt: v.createdAt, owner: { name: v.user.name, phone: v.user.phone, email: v.user.email } })),
-    });
+    res.json({ vendors: vendors.map(adminVendor) });
   } catch (e) { next(e); }
 });
 
-/** Counts per status, for the tab badges. */
+/** Counts per status for the tab badges, plus sign-ups that never finished the shop form and approved shops with unchecked changes. */
 adminRouter.get('/vendors/counts', async (_req, res, next) => {
   try {
-    const rows = await prisma.vendor.groupBy({ by: ['status'], _count: { _all: true } });
-    const counts = { PENDING: 0, APPROVED: 0, SUSPENDED: 0 } as Record<string, number>;
+    const [rows, unfinished, changed] = await Promise.all([
+      prisma.vendor.groupBy({ by: ['status'], _count: { _all: true } }),
+      prisma.user.count({ where: { role: 'VENDOR', vendor: null } }),
+      prisma.vendor.count({ where: { status: 'APPROVED', changedAfterApprovalAt: { not: null } } }),
+    ]);
+    const counts = { PENDING: 0, APPROVED: 0, REJECTED: 0, SUSPENDED: 0, UNFINISHED: unfinished, CHANGED: changed } as Record<string, number>;
     for (const r of rows) counts[r.status] = r._count._all;
     res.json({ counts });
+  } catch (e) { next(e); }
+});
+
+/** Business owners who created an account but never submitted their shop details. */
+adminRouter.get('/unfinished', async (_req, res, next) => {
+  try {
+    const users = await prisma.user.findMany({ where: { role: 'VENDOR', vendor: null }, orderBy: { createdAt: 'desc' }, take: 200 });
+    res.json({ users: users.map((u) => ({ id: u.id, name: u.name, phone: u.phone, email: u.email, createdAt: u.createdAt })) });
+  } catch (e) { next(e); }
+});
+
+/** Admin has looked at an approved shop's recent changes. */
+adminRouter.post('/vendors/:id/checked', async (req, res, next) => {
+  try {
+    const v = await prisma.vendor.findUnique({ where: { id: String(req.params.id) } });
+    if (!v) throw notFound('VENDOR_NOT_FOUND', 'Vendor not found');
+    const updated = await prisma.vendor.update({ where: { id: v.id }, data: { changedAfterApprovalAt: null }, include: { user: true } });
+    res.json({ vendor: adminVendor(updated) });
   } catch (e) { next(e); }
 });
 
@@ -50,7 +82,7 @@ adminRouter.get('/vendors/:id', async (req, res, next) => {
     const finished = (orders.COLLECTED ?? 0) + (orders.NO_SHOW ?? 0);
     res.json({
       vendor: {
-        ...publicVendor(v), ...rating, createdAt: v.createdAt,
+        ...ownerVendor(v), ...rating, createdAt: v.createdAt, changedAfterApprovalAt: v.changedAfterApprovalAt,
         owner: { name: v.user.name, phone: v.user.phone, email: v.user.email, joinedAt: v.user.createdAt },
       },
       stats: {
@@ -67,11 +99,26 @@ adminRouter.get('/vendors/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-adminRouter.patch('/vendors/:id/status', validate(z.object({ status: z.enum(['PENDING', 'APPROVED', 'SUSPENDED']) })), async (req, res, next) => {
+adminRouter.patch('/vendors/:id/status', validate(z.object({
+  status: z.enum(STATUSES),
+  /** Shown to the owner. Required to reject, optional to suspend. */
+  note: z.string().trim().max(500).optional(),
+})), async (req, res, next) => {
   try {
+    const { status, note } = req.body as { status: typeof STATUSES[number]; note?: string };
     const v = await prisma.vendor.findUnique({ where: { id: String(req.params.id) } });
     if (!v) throw notFound('VENDOR_NOT_FOUND', 'Vendor not found');
-    const updated = await prisma.vendor.update({ where: { id: v.id }, data: { status: req.body.status } });
-    res.json({ vendor: publicVendor(updated) });
+    if (status === 'REJECTED' && (!note || note.length < 3))
+      throw badRequest('NOTE_REQUIRED', 'Tell the owner what to fix', [{ field: 'note', message: 'required' }]);
+    const keepsNote = status === 'REJECTED' || status === 'SUSPENDED';
+    const updated = await prisma.vendor.update({
+      where: { id: v.id },
+      data: {
+        status, reviewNote: keepsNote ? note || null : null, reviewedAt: new Date(),
+        ...(status === 'APPROVED' && { changedAfterApprovalAt: null }),
+      },
+      include: { user: true },
+    });
+    res.json({ vendor: adminVendor(updated) });
   } catch (e) { next(e); }
 });

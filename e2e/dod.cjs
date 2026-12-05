@@ -91,6 +91,8 @@ async function overflowCheck(page, label) {
     await v.fill('input[name=businessName]', vendorName);
     await v.selectOption('select[name=neighbourhood]', 'ABDOUN');
     await v.fill('input[name=address]', 'شارع القاهرة، دوار عبدون');
+    // New shops must place the map pin themselves.
+    await v.locator('.leaflet-container').first().click();
     await v.screenshot({ path: `${OUT}/01-vendor-onboarding-ar.png`, fullPage: true });
     await v.click('[data-testid=submit-shop]');
     await v.waitForSelector('[data-testid=check-status]');

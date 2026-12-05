@@ -24,6 +24,8 @@ enum Language {
 enum VendorStatus {
   PENDING
   APPROVED
+  /// Application turned down; the owner sees reviewNote and can fix and resubmit
+  REJECTED
   SUSPENDED
 }
 
@@ -93,6 +95,13 @@ model Vendor {
   cashEnabled    Boolean       @default(true)
   /// Sample shop created by the seed; its bags are refreshed daily by the demo cron
   isDemo         Boolean       @default(false)
+  /// Admin's message to the owner, shown when rejected or suspended
+  reviewNote     String?
+  reviewedAt     DateTime?
+  /// When the application was (re)submitted for review
+  submittedAt    DateTime      @default(now())
+  /// Set when an approved shop changes its name, type, address or pin; cleared when an admin marks it checked
+  changedAfterApprovalAt DateTime?
   createdAt      DateTime      @default(now())
 
   bags Bag[]

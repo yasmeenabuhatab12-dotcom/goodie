@@ -117,5 +117,5 @@ export function Toast({ msg, tone = 'green', onDone }: { msg: string | null; ton
 
 export const STATUS_TONE: Record<string, 'green' | 'orange' | 'red' | 'grey' | 'neutral'> = {
   RESERVED: 'orange', PAID: 'orange', COLLECTED: 'green', NO_SHOW: 'red', CANCELLED: 'grey', REFUNDED: 'grey',
-  PENDING: 'orange', APPROVED: 'green', SUSPENDED: 'red',
+  PENDING: 'orange', APPROVED: 'green', REJECTED: 'red', SUSPENDED: 'red',
 };

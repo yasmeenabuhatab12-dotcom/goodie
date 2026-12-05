@@ -6,13 +6,15 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-import { DEMO_VENDORS as vendors, DEMO_BAGS as bags } from '../src/demo/data.js';
+import { DEMO_VENDORS as vendors, DEMO_BAGS as bags, DEMO_PASSWORD } from '../src/demo/data.js';
 import { refreshDemo } from '../src/demo/refresh.js';
 
 const prisma = new PrismaClient();
 const jod = (n: number) => Math.round(n * 1000);
 
-export const PASSWORD = 'Goodie2026!';
+export const PASSWORD = DEMO_PASSWORD;
+/** Set ADMIN_PASSWORD (e.g. in Vercel) so a freshly seeded live site never gets an admin with the public demo password. */
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || PASSWORD;
 
 async function main() {
   if (bags.length !== 30 || vendors.length !== 15) throw new Error('seed counts are off');
@@ -25,7 +27,8 @@ async function main() {
   await prisma.user.deleteMany();
 
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
-  await prisma.user.create({ data: { name: "Goodie Admin", phone: '+962790000000', email: 'admin@goodie.test', role: 'ADMIN', passwordHash } });
+  const adminHash = ADMIN_PASSWORD === PASSWORD ? passwordHash : await bcrypt.hash(ADMIN_PASSWORD, 10);
+  await prisma.user.create({ data: { name: "Goodie Admin", phone: '+962790000000', email: 'admin@goodie.test', role: 'ADMIN', passwordHash: adminHash } });
   await prisma.user.create({ data: { name: 'Lina Mansour', phone: '+962781000001', email: 'lina@goodie.test', role: 'CUSTOMER', language: 'ar', passwordHash } });
   await prisma.user.create({ data: { name: 'Omar Nasser', phone: '+962771000002', email: 'omar@goodie.test', role: 'CUSTOMER', language: 'en', passwordHash } });
 

@@ -4,7 +4,7 @@ import { prisma } from '../lib/prisma.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
-import { publicVendor, serializeBag, serializeOrder } from '../lib/serialize.js';
+import { ownerVendor, serializeBag, serializeOrder } from '../lib/serialize.js';
 import { ALLERGENS, DIETARY_TAGS, zCategory, zNeighbourhood } from '../lib/enums.js';
 import { HOUR, MIN, RESERVATION_CUTOFF_MS, ammanDay, ammanDayBounds, ammanTime, TZ } from '../lib/time.js';
 import { parseScan } from '../lib/pickupCode.js';
@@ -23,13 +23,15 @@ async function myVendor(userId: string) {
 async function myApprovedVendor(userId: string) {
   const v = await myVendor(userId);
   if (v.status === 'PENDING') throw forbidden('Your business is waiting for approval');
+  if (v.status === 'REJECTED') throw forbidden('Your application needs changes. Please update your shop details and resubmit.');
   if (v.status === 'SUSPENDED') throw forbidden('Your business account is suspended. Please contact Goodie support.');
   return v;
 }
 
 // ── Profile / onboarding ────────────────────────────────────────────────────
 const profileSchema = z.object({
-  businessName: z.string().trim().min(2, 'Business name is too short').max(80),
+  // Either name is enough: many Amman shops only have an Arabic name.
+  businessName: z.string().trim().max(80).optional().or(z.literal('').transform(() => undefined)),
   businessNameAr: z.string().trim().max(80).optional().or(z.literal('').transform(() => undefined)),
   category: zCategory,
   neighbourhood: zNeighbourhood,
@@ -41,11 +43,22 @@ const profileSchema = z.object({
   cashEnabled: z.boolean().default(true),
 });
 
+/** At least one name, 2+ characters. With no English name the Arabic one is stored in businessName too. */
+function names(en?: string | null, ar?: string | null) {
+  const businessName = en || ar;
+  if (!businessName || businessName.length < 2)
+    throw badRequest('NAME_REQUIRED', 'Enter your business name in Arabic or English', [{ field: 'businessNameAr', message: 'required' }, { field: 'businessName', message: 'required' }]);
+  return { businessName, businessNameAr: ar ?? null };
+}
+
+/** Fields customers rely on to find the shop; changing them after approval flags the shop for the admin. */
+const KEY_FIELDS = ['businessName', 'businessNameAr', 'category', 'neighbourhood', 'address', 'lat', 'lng'] as const;
+
 vendorRouter.get('/profile', async (req, res, next) => {
   try {
     const v = await prisma.vendor.findUnique({ where: { userId: req.user!.id } });
     const rating = v ? (await vendorRatings([v.id])).get(v.id) : undefined;
-    res.json({ vendor: v ? { ...publicVendor(v), ...(rating ?? { ratingAvg: null, ratingCount: 0 }) } : null });
+    res.json({ vendor: v ? { ...ownerVendor(v), ...(rating ?? { ratingAvg: null, ratingCount: 0 }) } : null });
   } catch (e) { next(e); }
 });
 
@@ -53,16 +66,31 @@ vendorRouter.post('/profile', validate(profileSchema), async (req, res, next) =>
   try {
     if (await prisma.vendor.findUnique({ where: { userId: req.user!.id } }))
       throw conflict('VENDOR_EXISTS', 'You already have a business profile');
-    const v = await prisma.vendor.create({ data: { ...req.body, userId: req.user!.id, status: 'PENDING' } });
-    res.status(201).json({ vendor: publicVendor(v) });
+    const data = { ...req.body, ...names(req.body.businessName, req.body.businessNameAr) };
+    const v = await prisma.vendor.create({ data: { ...data, userId: req.user!.id, status: 'PENDING' } });
+    res.status(201).json({ vendor: ownerVendor(v) });
   } catch (e) { next(e); }
 });
 
 vendorRouter.patch('/profile', validate(profileSchema.partial()), async (req, res, next) => {
   try {
     const v = await myVendor(req.user!.id);
-    const updated = await prisma.vendor.update({ where: { id: v.id }, data: req.body });
-    res.json({ vendor: publicVendor(updated) });
+    const body = req.body as Partial<z.infer<typeof profileSchema>>;
+    const data: Record<string, unknown> = { ...body };
+    if ('businessName' in body || 'businessNameAr' in body) {
+      // A name field that was sent empty means "clear it"; one that wasn't sent keeps its value.
+      const en = 'businessName' in body ? body.businessName : (v.businessName !== v.businessNameAr ? v.businessName : undefined);
+      const ar = 'businessNameAr' in body ? body.businessNameAr : v.businessNameAr;
+      Object.assign(data, names(en, ar));
+    }
+    if (v.status === 'REJECTED') {
+      // Saving fixed details sends the application back for review.
+      Object.assign(data, { status: 'PENDING', submittedAt: new Date() });
+    } else if (v.status === 'APPROVED' && KEY_FIELDS.some((k) => k in data && data[k] !== (v as any)[k])) {
+      data.changedAfterApprovalAt = new Date();
+    }
+    const updated = await prisma.vendor.update({ where: { id: v.id }, data });
+    res.json({ vendor: ownerVendor(updated) });
   } catch (e) { next(e); }
 });
 
