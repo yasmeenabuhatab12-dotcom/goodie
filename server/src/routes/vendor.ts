@@ -11,6 +11,7 @@ import { parseScan } from '../lib/pickupCode.js';
 import { imageUrl } from './uploads.js';
 import { vendorRatings } from '../lib/ratings.js';
 import { formatInTimeZone } from 'date-fns-tz';
+import { sendEmail, shopNameFor } from '../lib/email.js';
 
 export const vendorRouter = Router();
 vendorRouter.use(requireAuth, requireRole('VENDOR'));
@@ -67,7 +68,8 @@ vendorRouter.post('/profile', validate(profileSchema), async (req, res, next) =>
     if (await prisma.vendor.findUnique({ where: { userId: req.user!.id } }))
       throw conflict('VENDOR_EXISTS', 'You already have a business profile');
     const data = { ...req.body, ...names(req.body.businessName, req.body.businessNameAr) };
-    const v = await prisma.vendor.create({ data: { ...data, userId: req.user!.id, status: 'PENDING' } });
+    const v = await prisma.vendor.create({ data: { ...data, userId: req.user!.id, status: 'PENDING' }, include: { user: true } });
+    await sendEmail('applicationReceived', v.user, { shop: shopNameFor(v, v.user.language) });
     res.status(201).json({ vendor: ownerVendor(v) });
   } catch (e) { next(e); }
 });
@@ -89,7 +91,8 @@ vendorRouter.patch('/profile', validate(profileSchema.partial()), async (req, re
     } else if (v.status === 'APPROVED' && KEY_FIELDS.some((k) => k in data && data[k] !== (v as any)[k])) {
       data.changedAfterApprovalAt = new Date();
     }
-    const updated = await prisma.vendor.update({ where: { id: v.id }, data });
+    const updated = await prisma.vendor.update({ where: { id: v.id }, data, include: { user: true } });
+    if (v.status === 'REJECTED') await sendEmail('applicationReceived', updated.user, { shop: shopNameFor(updated, updated.user.language) });
     res.json({ vendor: ownerVendor(updated) });
   } catch (e) { next(e); }
 });

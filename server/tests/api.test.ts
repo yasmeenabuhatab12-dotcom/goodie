@@ -4,6 +4,7 @@ import { createApp } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
 import { expireCardReservations } from '../src/jobs/expireCardReservations.js';
 import bcrypt from 'bcryptjs';
+import { outbox } from '../src/lib/email.js';
 
 const app = createApp();
 const H = 3_600_000;
@@ -11,7 +12,8 @@ let n = 0;
 const phone = () => `+96278${String(Date.now() % 10000).padStart(4, '0')}${String(n++).padStart(3, '0')}`;
 
 async function signup(role: 'CUSTOMER' | 'VENDOR', extra: object = {}) {
-  const res = await request(app).post('/api/auth/signup').send({ name: 'Test User', phone: phone(), password: 'password123', role, ...extra });
+  const ph = phone();
+  const res = await request(app).post('/api/auth/signup').send({ name: 'Test User', phone: ph, password: 'password123', role, ...(role === 'VENDOR' && { email: `v${ph.slice(1)}@test.jo` }), ...extra });
   expect(res.status).toBe(201);
   return res.body.token as string;
 }
@@ -302,7 +304,7 @@ describe('business registration', () => {
 
   it('lists sign-ups that never finished the shop form', async () => {
     const ph = phone();
-    await request(app).post('/api/auth/signup').send({ name: 'Half Done', phone: ph, password: 'password123', role: 'VENDOR' });
+    await request(app).post('/api/auth/signup').send({ name: 'Half Done', phone: ph, password: 'password123', role: 'VENDOR', email: `h${ph.slice(1)}@test.jo` });
     const r = await request(app).get('/api/admin/unfinished').set(auth(adminToken));
     expect(r.body.users.some((u: any) => u.phone === ph && u.name === 'Half Done')).toBe(true);
     expect((await request(app).get('/api/admin/vendors/counts').set(auth(adminToken))).body.counts.UNFINISHED).toBeGreaterThan(0);
@@ -321,6 +323,43 @@ describe('business registration', () => {
     expect((await request(app).get('/api/vendors/' + id)).status).toBe(200); // still live
     await request(app).post(`/api/admin/vendors/${id}/checked`).set(auth(adminToken));
     expect((await find()).changedAfterApprovalAt).toBeNull();
+  });
+});
+
+describe('registration emails', () => {
+  const sent = (to: string) => outbox.filter((m) => m.to === to);
+
+  it('businesses must give an email; customers get a welcome email if they gave one', async () => {
+    const ph = phone();
+    const noEmail = await request(app).post('/api/auth/signup').send({ name: 'Shop Owner', phone: ph, password: 'password123', role: 'VENDOR' });
+    expect(noEmail.body.error.code).toBe('EMAIL_REQUIRED');
+    await request(app).post('/api/auth/signup').send({ name: 'Lina', phone: phone(), password: 'password123', email: 'lina.welcome@test.jo', language: 'en' });
+    expect(sent('lina.welcome@test.jo').map((m) => m.subject)).toEqual(['Welcome to Goodie!']);
+  });
+
+  it('emails the owner at each step, in their language, with the admin note', async () => {
+    const email = `owner${Date.now()}@test.jo`;
+    const tok = (await request(app).post('/api/auth/signup').send({ name: 'سامر', phone: phone(), password: 'password123', role: 'VENDOR', email, language: 'ar' })).body.token;
+    const id = (await request(app).post('/api/vendor/profile').set(auth(tok)).send({
+      businessName: 'Samer Sweets', businessNameAr: 'حلويات سامر', category: 'SWEETS', neighbourhood: 'ABDOUN', lat: 31.946, lng: 35.882, address: 'Cairo Street, Abdoun',
+    })).body.vendor.id;
+    await request(app).patch(`/api/admin/vendors/${id}/status`).set(auth(adminToken)).send({ status: 'REJECTED', note: 'Please move the <pin>' });
+    await request(app).patch('/api/vendor/profile').set(auth(tok)).send({ lat: 31.95 });
+    await request(app).patch(`/api/admin/vendors/${id}/status`).set(auth(adminToken)).send({ status: 'APPROVED' });
+    await request(app).patch(`/api/admin/vendors/${id}/status`).set(auth(adminToken)).send({ status: 'SUSPENDED' });
+    await request(app).patch(`/api/admin/vendors/${id}/status`).set(auth(adminToken)).send({ status: 'APPROVED' });
+    const mails = sent(email);
+    expect(mails.map((m) => m.kind)).toEqual(['welcomeBusiness', 'applicationReceived', 'rejected', 'applicationReceived', 'approved', 'suspended', 'reactivated']);
+    const rejected = mails.find((m) => m.kind === 'rejected')!;
+    expect(rejected.html).toContain('dir="rtl"');
+    expect(rejected.html).toContain('Please move the &lt;pin&gt;'); // escaped
+    expect(mails.find((m) => m.kind === 'approved')!.subject).toContain('حلويات سامر');
+  });
+
+  it('owners without an email can add one from their account', async () => {
+    const tok = (await request(app).post('/api/auth/signup').send({ name: 'Old Owner', phone: phone(), password: 'password123' })).body.token;
+    const r = await request(app).patch('/api/auth/me').set(auth(tok)).send({ email: 'added@test.jo' });
+    expect(r.body.user.email).toBe('added@test.jo');
   });
 });
 

@@ -6,6 +6,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { notFound } from '../lib/errors.js';
 import { ownerVendor, serializeBag } from '../lib/serialize.js';
 import { badRequest } from '../lib/errors.js';
+import { sendEmail, shopNameFor } from '../lib/email.js';
 import { vendorRatings } from '../lib/ratings.js';
 
 export const adminRouter = Router();
@@ -119,6 +120,10 @@ adminRouter.patch('/vendors/:id/status', validate(z.object({
       },
       include: { user: true },
     });
+    // Tell the owner. Re-sending the same status (e.g. editing a rejection note) emails again, on purpose.
+    const kind = status === 'APPROVED' ? (v.status === 'SUSPENDED' ? 'reactivated' : v.status === 'APPROVED' ? null : 'approved')
+      : status === 'REJECTED' ? 'rejected' : status === 'SUSPENDED' ? 'suspended' : null;
+    if (kind) await sendEmail(kind, updated.user, { shop: shopNameFor(updated, updated.user.language), note: updated.reviewNote });
     res.json({ vendor: adminVendor(updated) });
   } catch (e) { next(e); }
 });

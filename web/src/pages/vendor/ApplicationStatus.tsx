@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
 import type { Vendor } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
@@ -12,7 +13,7 @@ import { dayLabel } from '../../lib/format';
 /** What a shop owner sees until their shop is approved: where the application is, and what to do next. */
 export default function ApplicationStatus({ vendor }: { vendor: Vendor }) {
   const { t } = useTranslation();
-  const { refresh, setVendor } = useAuth();
+  const { refresh, setVendor, user } = useAuth();
   const [checking, setChecking] = useState(false);
   const pending = vendor.status === 'PENDING';
   const rejected = vendor.status === 'REJECTED';
@@ -65,6 +66,10 @@ export default function ApplicationStatus({ vendor }: { vendor: Vendor }) {
           ))}
         </ol>
       )}
+
+      {!suspended && (user?.email
+        ? <p className="text-sm text-ink-soft" data-testid="email-notice">{t('application.weWillEmail')} <bdi dir="ltr" className="font-semibold text-ink">{user.email}</bdi></p>
+        : <Link to="/account" className="block rounded-card border-2 border-accent-100 bg-accent-50 p-4 text-sm font-semibold" data-testid="add-email">{t('application.addEmail')}</Link>)}
 
       {pending && (
         <Button variant="outline" size="md" className="w-full" loading={checking} data-testid="check-status"

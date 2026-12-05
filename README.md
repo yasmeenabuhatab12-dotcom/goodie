@@ -31,6 +31,20 @@ To try the **new-vendor flow**, sign up on `/signup` with "I own a business", fi
 3. Admin **approves**, or **asks for changes** with a note. The owner sees the note, fixes the details, and the shop goes back to Pending.
 4. If an approved shop later changes its name, address or pin, it stays live but shows **Details changed** to the admin until marked "Looks fine".
 
+### Emails
+
+Goodie emails people through [Resend](https://resend.com) (free plan: 3,000 emails a month, 100 a day), in each person's language (Arabic or English):
+
+| When | Who |
+|---|---|
+| Signs up | Customer (if they gave an email) and business owner |
+| Sends the shop form, or resends it after fixing | Business owner |
+| Admin approves, asks for changes (with the note), suspends, or reactivates | Business owner |
+
+Businesses must give an email at sign-up; owners without one can add it on the account screen.
+
+Set these in Vercel (Settings → Environment Variables): `RESEND_API_KEY`, `EMAIL_FROM` (e.g. `Goodie <hello@yourdomain.com>`, on a domain verified in Resend), optionally `EMAIL_REPLY_TO` and `APP_URL`. Without `RESEND_API_KEY` nothing is sent and emails are only logged. Until a domain is verified, Resend only delivers to your own Resend account address.
+
 Set `SUPPORT_WHATSAPP` / `CONTACT_EMAIL` in `web/src/content/pages.ts` to show owners a way to contact you while they wait.
 
 ---
