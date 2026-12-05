@@ -10,6 +10,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { publicUser, ownerVendor } from '../lib/serialize.js';
 import { vendorRatings } from '../lib/ratings.js';
 import { DEMO_PASSWORD } from '../demo/data.js';
+import { sendEmail } from '../lib/email.js';
 
 export const authRouter = Router();
 
@@ -42,6 +43,9 @@ async function withVendor(userId: string) {
 authRouter.post('/signup', validate(signupSchema), async (req, res, next) => {
   try {
     const { name, phone, email, password, role, language } = req.body as z.infer<typeof signupSchema>;
+    // Everyone needs an email: businesses hear about approval there, customers get account news.
+    if (!email)
+      throw new ApiError(400, 'EMAIL_REQUIRED', 'Add your email address', [{ field: 'email', message: 'required' }]);
     if (await prisma.user.findUnique({ where: { phone } }))
       throw conflict('PHONE_TAKEN', 'An account with this phone number already exists');
     if (email && (await prisma.user.findUnique({ where: { email } })))
@@ -49,6 +53,7 @@ authRouter.post('/signup', validate(signupSchema), async (req, res, next) => {
     const user = await prisma.user.create({
       data: { name, phone, email, role, language, passwordHash: await bcrypt.hash(password, 10) },
     });
+    await sendEmail(role === 'VENDOR' ? 'welcomeBusiness' : 'welcomeCustomer', user);
     res.status(201).json({ token: signToken({ sub: user.id, role: user.role }), ...(await withVendor(user.id)) });
   } catch (e) { next(e); }
 });
@@ -76,8 +81,13 @@ authRouter.get('/me', requireAuth, async (req, res, next) => {
 authRouter.patch('/me', requireAuth, validate(z.object({
   language: z.enum(['ar', 'en']).optional(),
   name: z.string().trim().min(2).max(80).optional(),
+  email: z.string().trim().email('Email is not valid').optional(),
 })), async (req, res, next) => {
   try {
+    if (req.body.email) {
+      const other = await prisma.user.findUnique({ where: { email: req.body.email } });
+      if (other && other.id !== req.user!.id) throw conflict('EMAIL_TAKEN', 'An account with this email already exists');
+    }
     await prisma.user.update({ where: { id: req.user!.id }, data: req.body });
     res.json(await withVendor(req.user!.id));
   } catch (e) { next(e); }

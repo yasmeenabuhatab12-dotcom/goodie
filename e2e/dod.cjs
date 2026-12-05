@@ -84,6 +84,7 @@ async function overflowCheck(page, label) {
     await v.click('[data-testid=role-VENDOR]');
     await v.fill('input[name=name]', 'سامر الخطيب');
     await v.fill('input[name=phone]', vendorPhone);
+    await v.fill('input[name=email]', `owner${stamp}@example.com`);
     await v.fill('input[name=password]', PASSWORD);
     await v.click('button[type=submit]');
     await v.waitForURL('**/vendor');

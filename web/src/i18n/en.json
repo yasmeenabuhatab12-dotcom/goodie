@@ -29,7 +29,7 @@
     "name": "Name",
     "phone": "Phone number",
     "phoneHint": "e.g. 079 123 4567",
-    "email": "Email (optional)",
+    "email": "Email",
     "password": "Password",
     "passwordHint": "At least 8 characters",
     "login": "Log in",
@@ -41,7 +41,10 @@
     "customerSub": "Reserve surprise bags at half price",
     "vendor": "A shop or restaurant owner",
     "vendorSub": "Sell surplus food instead of throwing it away",
-    "otpSoon": "SMS verification coming soon"
+    "otpSoon": "SMS verification coming soon",
+    "emailBusiness": "Email",
+    "emailBusinessHint": "We'll email you here when your shop is approved",
+    "emailCustomerHint": "We'll send your welcome email and important account updates here"
   },
   "browse": {
     "title": "Today's bags in Amman",
@@ -323,7 +326,9 @@
     "WRONG_PASSWORD": "Your current password is incorrect",
     "PASSWORD_NOT_ALLOWED": "Please choose a different new password",
     "NAME_REQUIRED": "Enter your business name in Arabic or English",
-    "NOTE_REQUIRED": "Write a short note so the owner knows what to fix"
+    "NOTE_REQUIRED": "Write a short note so the owner knows what to fix",
+    "EMAIL_REQUIRED": "Add your email address",
+    "emailInvalid": "Email is not valid"
   },
   "profile": {
     "edit": "Edit shop details",
@@ -414,7 +419,9 @@
     "mismatch": "The two passwords don't match",
     "changed": "Password changed",
     "demoTitle": "Change your password now",
-    "demoBody": "This admin account still uses the demo password that's printed in the public README. Anyone could log in. Tap here to change it."
+    "demoBody": "This admin account still uses the demo password that's printed in the public README. Anyone could log in. Tap here to change it.",
+    "email": "Email",
+    "emailSaved": "Email saved ✓"
   },
   "application": {
     "stepSubmitted": "Application sent",
@@ -428,6 +435,8 @@
     "questions": "Questions about your application?",
     "fixTitle": "Update your shop details",
     "resubmit": "Send for review again",
-    "resubmitted": "Sent for review again ✓"
+    "resubmitted": "Sent for review again ✓",
+    "weWillEmail": "We'll email you when there's news:",
+    "addEmail": "Add your email so we can tell you as soon as your shop is approved →"
   }
 }

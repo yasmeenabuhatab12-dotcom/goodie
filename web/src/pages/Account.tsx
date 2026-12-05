@@ -42,6 +42,7 @@ export default function Account() {
         <h1 className="text-xl font-bold">{user.name}</h1>
         <p className="text-ink-soft" dir="ltr">{user.phone}</p>
       </div>
+      <EmailForm onSaved={() => setToast(t('account.emailSaved'))} />
       <h2 className="pt-2 text-lg font-bold">{t('account.changePassword')}</h2>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <FormError msg={err} />
@@ -58,6 +59,30 @@ export default function Account() {
       </form>
       <Toast msg={toast} onDone={() => setToast(null)} />
     </div>
+  );
+}
+
+/** Add or change the email we send approval news to. */
+function EmailForm({ onSaved }: { onSaved: () => void }) {
+  const { t } = useTranslation();
+  const { user, refresh } = useAuth();
+  const [email, setEmail] = useState(user?.email ?? '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function save(e: FormEvent) {
+    e.preventDefault(); setErr(null);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErr(t('errors.emailInvalid')); return; }
+    setBusy(true);
+    try { await api('/auth/me', { method: 'PATCH', body: { email: email.trim() } }); await refresh(); onSaved(); }
+    catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <form onSubmit={save} className="space-y-3" noValidate>
+      <Field label={t('account.email')} hint={user?.role === 'VENDOR' ? t('auth.emailBusinessHint') : undefined} error={err ?? undefined}>
+        <Input name="accountEmail" type="email" autoComplete="email" dir="ltr" className="rtl:text-right" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!err} />
+      </Field>
+      {email.trim() !== (user?.email ?? '') && <Button type="submit" size="md" variant="outline" className="w-full" loading={busy} data-testid="save-email">{t('app.save')}</Button>}
+    </form>
   );
 }
 
