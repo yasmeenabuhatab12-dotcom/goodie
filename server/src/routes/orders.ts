@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requireVerifiedEmail } from '../lib/emailVerification.js';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { validate } from '../middleware/validate.js';
@@ -9,7 +10,7 @@ import { generatePickupCode, qrPayload } from '../lib/pickupCode.js';
 import { CANCEL_WINDOW_MS, RESERVATION_CUTOFF_MS } from '../lib/time.js';
 
 export const ordersRouter = Router();
-ordersRouter.use(requireAuth, requireRole('CUSTOMER'));
+ordersRouter.use(requireAuth, requireRole('CUSTOMER'), requireVerifiedEmail);
 
 export const MAX_PER_ORDER = 5;
 

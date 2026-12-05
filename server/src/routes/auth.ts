@@ -11,6 +11,7 @@ import { publicUser, ownerVendor } from '../lib/serialize.js';
 import { vendorRatings } from '../lib/ratings.js';
 import { DEMO_PASSWORD } from '../demo/data.js';
 import { sendEmail } from '../lib/email.js';
+import { checkCode, mustVerifyEmail, sendCode } from '../lib/emailVerification.js';
 
 export const authRouter = Router();
 
@@ -53,7 +54,9 @@ authRouter.post('/signup', validate(signupSchema), async (req, res, next) => {
     const user = await prisma.user.create({
       data: { name, phone, email, role, language, passwordHash: await bcrypt.hash(password, 10) },
     });
-    await sendEmail(role === 'VENDOR' ? 'welcomeBusiness' : 'welcomeCustomer', user);
+    // When codes are on, the welcome email waits until the address is confirmed.
+    if (mustVerifyEmail(user)) await sendCode(user);
+    else await sendEmail(role === 'VENDOR' ? 'welcomeBusiness' : 'welcomeCustomer', user);
     res.status(201).json({ token: signToken({ sub: user.id, role: user.role }), ...(await withVendor(user.id)) });
   } catch (e) { next(e); }
 });
@@ -88,8 +91,15 @@ authRouter.patch('/me', requireAuth, validate(z.object({
       const other = await prisma.user.findUnique({ where: { email: req.body.email } });
       if (other && other.id !== req.user!.id) throw conflict('EMAIL_TAKEN', 'An account with this email already exists');
     }
-    await prisma.user.update({ where: { id: req.user!.id }, data: req.body });
-    res.json(await withVendor(req.user!.id));
+    const before = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+    const emailChanged = req.body.email !== undefined && req.body.email !== before.email;
+    const user = await prisma.user.update({
+      where: { id: before.id },
+      // A new address has to be confirmed again; the cooldown is reset so the code goes out straight away.
+      data: { ...req.body, ...(emailChanged && { emailVerifiedAt: null, emailCodeHash: null, emailCodeSentAt: null }) },
+    });
+    if (emailChanged && mustVerifyEmail(user)) await sendCode(user);
+    res.json(await withVendor(user.id));
   } catch (e) { next(e); }
 });
 
@@ -110,8 +120,32 @@ authRouter.post('/password', requireAuth, validate(z.object({
   } catch (e) { next(e); }
 });
 
+/** Email a new 6-digit code to the signed-in user's address. */
+authRouter.post('/email/send-code', requireAuth, async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+    if (!user) throw unauthorized('Account no longer exists');
+    if (user.emailVerifiedAt) return res.json({ alreadyVerified: true });
+    res.json(await sendCode(user));
+  } catch (e) { next(e); }
+});
+
+/** Confirm the email with the code; sends the welcome email once confirmed. */
+authRouter.post('/email/verify', requireAuth, validate(z.object({ code: z.string().min(1, 'Enter the 6-digit code').max(20) })), async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+    if (!user) throw unauthorized('Account no longer exists');
+    if (!user.emailVerifiedAt) {
+      const done = await checkCode(user, req.body.code);
+      if (done.role !== 'ADMIN') await sendEmail(done.role === 'VENDOR' ? 'welcomeBusiness' : 'welcomeCustomer', done);
+    }
+    res.json(await withVendor(user.id));
+  } catch (e) { next(e); }
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
-// TODO(OTP): Phone verification by SMS is NOT implemented in Stage 1.
+// TODO(OTP): Phone verification by SMS is NOT implemented. Emails are confirmed with a code instead
+// (see lib/emailVerification.ts); a WhatsApp code (~$0.009 each) is the cheapest phone option later.
 // Plan: send a 6-digit code via an SMS provider (e.g. Twilio / Unifonic),
 // store a hashed code with a 5-minute expiry, rate-limit per phone,
 // and require verification at signup before the account becomes active.

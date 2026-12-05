@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requireVerifiedEmail } from '../lib/emailVerification.js';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { validate } from '../middleware/validate.js';
@@ -14,7 +15,7 @@ import { formatInTimeZone } from 'date-fns-tz';
 import { sendEmail, shopNameFor } from '../lib/email.js';
 
 export const vendorRouter = Router();
-vendorRouter.use(requireAuth, requireRole('VENDOR'));
+vendorRouter.use(requireAuth, requireRole('VENDOR'), requireVerifiedEmail);
 
 async function myVendor(userId: string) {
   const v = await prisma.vendor.findUnique({ where: { userId } });

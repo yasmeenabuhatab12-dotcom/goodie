@@ -6,6 +6,7 @@ import { Layout } from './components/Layout';
 import { Spinner } from './components/ui';
 import Login from './pages/auth/Login';
 import Signup from './pages/auth/Signup';
+import VerifyEmail from './pages/auth/VerifyEmail';
 import Browse from './pages/customer/Browse';
 import BagDetail from './pages/customer/BagDetail';
 import OrderDetail from './pages/customer/OrderDetail';
@@ -35,6 +36,7 @@ function Guard({ role, children }: { role: Role; children: ReactNode }) {
   if (!ready) return <div className="grid min-h-[50vh] place-items-center text-brand-700"><Spinner /></div>;
   if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
   if (user.role !== role) return <Navigate to={homeFor(user.role)} replace />;
+  if (user.mustVerifyEmail) return <Navigate to="/verify-email" replace state={{ from: loc.pathname }} />;
   return <>{children}</>;
 }
 
@@ -43,6 +45,7 @@ function RequireLogin({ children }: { children: ReactNode }) {
   const loc = useLocation();
   if (!ready) return <div className="grid min-h-[50vh] place-items-center text-brand-700"><Spinner /></div>;
   if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  if (user.mustVerifyEmail) return <Navigate to="/verify-email" replace state={{ from: loc.pathname }} />;
   return <>{children}</>;
 }
 
@@ -51,6 +54,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/" element={<Home />} />
       <Route element={<Layout />}>
         <Route path="/explore" element={<Browse />} />

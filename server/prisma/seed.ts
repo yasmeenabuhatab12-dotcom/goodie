@@ -28,17 +28,17 @@ async function main() {
 
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
   const adminHash = ADMIN_PASSWORD === PASSWORD ? passwordHash : await bcrypt.hash(ADMIN_PASSWORD, 10);
-  await prisma.user.create({ data: { name: "Goodie Admin", phone: '+962790000000', email: 'admin@goodie.test', role: 'ADMIN', passwordHash: adminHash } });
-  await prisma.user.create({ data: { name: 'Lina Mansour', phone: '+962781000001', email: 'lina@goodie.test', role: 'CUSTOMER', language: 'ar', passwordHash } });
-  await prisma.user.create({ data: { name: 'Omar Nasser', phone: '+962771000002', email: 'omar@goodie.test', role: 'CUSTOMER', language: 'en', passwordHash } });
+  await prisma.user.create({ data: { name: "Goodie Admin", phone: '+962790000000', email: 'admin@goodie.test', role: 'ADMIN', passwordHash: adminHash, emailVerifiedAt: new Date() } });
+  await prisma.user.create({ data: { name: 'Lina Mansour', phone: '+962781000001', email: 'lina@goodie.test', role: 'CUSTOMER', language: 'ar', passwordHash, emailVerifiedAt: new Date() } });
+  await prisma.user.create({ data: { name: 'Omar Nasser', phone: '+962771000002', email: 'omar@goodie.test', role: 'CUSTOMER', language: 'en', passwordHash, emailVerifiedAt: new Date() } });
 
   for (const [i, v] of vendors.entries()) {
     const { key, owner, ...data } = v;
     const user = await prisma.user.create({
       data: owner
-        ? { ...owner, role: 'VENDOR', passwordHash }
+        ? { ...owner, role: 'VENDOR', passwordHash, emailVerifiedAt: new Date() }
         // Vendors without a test login still need an owner account; random password.
-        : { name: `${v.businessName} Owner`, phone: `+96279200${String(i).padStart(4, '0')}`, role: 'VENDOR', passwordHash: await bcrypt.hash(crypto.randomUUID(), 4) },
+        : { name: `${v.businessName} Owner`, phone: `+96279200${String(i).padStart(4, '0')}`, role: 'VENDOR', passwordHash: await bcrypt.hash(crypto.randomUUID(), 4), emailVerifiedAt: new Date() },
     });
     await prisma.vendor.create({ data: { ...data, userId: user.id, status: 'APPROVED', isDemo: true } });
     void key;

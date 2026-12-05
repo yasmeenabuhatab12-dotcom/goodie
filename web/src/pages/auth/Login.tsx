@@ -21,7 +21,8 @@ export default function Login() {
     e.preventDefault(); setBusy(true); setErr(null);
     try {
       const { user } = await login(phone, password);
-      nav(from && user.role === 'CUSTOMER' ? from : homeFor(user.role), { replace: true });
+      const next = from && user.role === 'CUSTOMER' ? from : homeFor(user.role);
+      nav(user.mustVerifyEmail ? '/verify-email' : next, { replace: true, state: { from: next } });
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
 

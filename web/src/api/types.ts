@@ -15,7 +15,8 @@ export const HOOD_CENTRES: Record<Neighbourhood, [number, number]> = {
   AL_BALAD: [31.9516, 35.9334], DABOUQ: [31.9836, 35.8152],
 };
 
-export interface User { id: string; name: string; phone: string; email?: string | null; role: Role; language: 'ar' | 'en'; usesDemoPassword?: boolean }
+export interface User { id: string; name: string; phone: string; email?: string | null; role: Role; language: 'ar' | 'en'; usesDemoPassword?: boolean;
+  emailVerified?: boolean; /** Has to type the emailed code before ordering or setting up a shop. */ mustVerifyEmail?: boolean }
 export interface Vendor {
   id: string; businessName: string; businessNameAr?: string | null; category: Category; neighbourhood: Neighbourhood;
   lat: number; lng: number; address: string; logoUrl?: string | null; status: VendorStatus; cashEnabled: boolean;

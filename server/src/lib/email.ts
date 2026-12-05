@@ -30,12 +30,22 @@ function layout(lang: Lang, title: string, paragraphs: string[], cta?: { label: 
 </div></body></html>`;
 }
 
-type Kind = 'welcomeCustomer' | 'welcomeBusiness' | 'applicationReceived' | 'approved' | 'rejected' | 'suspended' | 'reactivated';
+type Extra = { shop?: string; note?: string | null; code?: string };
+type Kind = 'verifyCode' | 'welcomeCustomer' | 'welcomeBusiness' | 'applicationReceived' | 'approved' | 'rejected' | 'suspended' | 'reactivated';
 
-function build(kind: Kind, lang: Lang, name: string, extra: { shop?: string; note?: string | null }) {
+function build(kind: Kind, lang: Lang, name: string, extra: Extra) {
   const n = esc(name); const shop = esc(extra.shop ?? '');
   const ar = lang === 'ar';
   switch (kind) {
+    case 'verifyCode': {
+      const code = `<span dir="ltr" style="display:inline-block;margin:4px 0 8px;padding:12px 20px;border-radius:12px;background:#f3ecfa;color:#5b2a86;font-size:30px;font-weight:900;letter-spacing:8px">${esc(extra.code ?? '')}</span>`;
+      return {
+        subject: ar ? `رمز تأكيد قوتي: ${extra.code}` : `Your Goodie code: ${extra.code}`,
+        html: layout(lang, ar ? 'أكّد بريدك الإلكتروني' : 'Confirm your email', ar
+          ? [`أهلاً ${n}، أدخل هذا الرمز في قوتي لتأكيد بريدك:`, code, 'الرمز صالح لمدة 15 دقيقة. إذا لم تطلبه، تجاهل هذا البريد.']
+          : [`Hi ${n}, enter this code in Goodie to confirm your email:`, code, "The code works for 15 minutes. If you didn't ask for it, you can ignore this email."]),
+      };
+    }
     case 'welcomeCustomer': return {
       subject: ar ? 'أهلاً بك في قوتي!' : 'Welcome to Goodie!',
       html: layout(lang, ar ? `أهلاً ${n}!` : `Welcome, ${n}!`, ar
@@ -89,7 +99,7 @@ function build(kind: Kind, lang: Lang, name: string, extra: { shop?: string; not
 }
 
 /** Send one email. Never throws: a failed email must not fail the sign-up or the approval. */
-export async function sendEmail(kind: Kind, to: Recipient, extra: { shop?: string; note?: string | null } = {}) {
+export async function sendEmail(kind: Kind, to: Recipient, extra: Extra = {}) {
   if (!to.email) return false;
   const lang: Lang = to.language === 'en' ? 'en' : 'ar';
   const { subject, html } = build(kind, lang, to.name, extra);

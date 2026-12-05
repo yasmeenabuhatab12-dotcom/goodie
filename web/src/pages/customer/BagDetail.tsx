@@ -36,6 +36,7 @@ export default function BagDetail() {
 
   async function reserve() {
     if (!user) return nav('/login', { state: { from: `/bags/${b.id}` } });
+    if (user.mustVerifyEmail) return nav('/verify-email', { state: { from: `/bags/${b.id}` } });
     setBusy(true); setErr(null);
     try {
       const { order } = await api<{ order: Order }>('/orders', { body: { bagId: b.id, quantity: qty, paymentMethod: 'CASH' } });
