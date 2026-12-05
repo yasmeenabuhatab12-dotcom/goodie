@@ -53,6 +53,24 @@ describe('auth', () => {
   });
 });
 
+describe('change password', () => {
+  it('needs the current password, refuses the demo password, and the new one works', async () => {
+    const ph = phone();
+    const tok = (await request(app).post('/api/auth/signup').send({ name: 'Pw User', phone: ph, password: 'password123' })).body.token;
+    expect((await request(app).post('/api/auth/password').set(auth(tok)).send({ currentPassword: 'nope', newPassword: 'newpass123' })).body.error.code).toBe('WRONG_PASSWORD');
+    expect((await request(app).post('/api/auth/password').set(auth(tok)).send({ currentPassword: 'password123', newPassword: 'Goodie2026!' })).body.error.code).toBe('PASSWORD_NOT_ALLOWED');
+    expect((await request(app).post('/api/auth/password').set(auth(tok)).send({ currentPassword: 'password123', newPassword: 'newpass123' })).status).toBe(200);
+    expect((await request(app).post('/api/auth/login').send({ phone: ph, password: 'password123' })).status).toBe(401);
+    expect((await request(app).post('/api/auth/login').send({ phone: ph, password: 'newpass123' })).status).toBe(200);
+  });
+  it('flags an admin still on the demo password', async () => {
+    await prisma.user.create({ data: { name: 'Demo Admin', phone: '+962790000998', role: 'ADMIN', passwordHash: await bcrypt.hash('Goodie2026!', 4) } });
+    const res = await request(app).post('/api/auth/login').send({ phone: '0790000998', password: 'Goodie2026!' });
+    expect(res.body.user.usesDemoPassword).toBe(true);
+    expect((await request(app).get('/api/auth/me').set(auth(adminToken))).body.user.usesDemoPassword).toBe(false);
+  });
+});
+
 describe('DoD 1: vendor signs up → admin approves → posts a bag', () => {
   it('works end to end', async () => {
     const created = await request(app).post('/api/vendor/profile').set(auth(vendorToken)).send({

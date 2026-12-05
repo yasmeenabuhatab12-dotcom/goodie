@@ -284,7 +284,9 @@
     "INVALID_IMAGE": "Please choose a JPG or PNG image",
     "IMAGE_TOO_LARGE": "That image is too large",
     "REVIEW_NOT_ALLOWED": "You can rate an order after you collect it",
-    "ALREADY_REVIEWED": "You already rated this order"
+    "ALREADY_REVIEWED": "You already rated this order",
+    "WRONG_PASSWORD": "Your current password is incorrect",
+    "PASSWORD_NOT_ALLOWED": "Please choose a different new password"
   },
   "profile": {
     "edit": "Edit shop details",
@@ -365,5 +367,15 @@
     "browseNow": "Discover today's bags",
     "welcomeTitle": "New to Goodie?",
     "welcomeLink": "See how it works in 30 seconds"
+  },
+  "account": {
+    "changePassword": "Change password",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Repeat new password",
+    "mismatch": "The two passwords don't match",
+    "changed": "Password changed",
+    "demoTitle": "Change your password now",
+    "demoBody": "This admin account still uses the demo password that's printed in the public README. Anyone could log in. Tap here to change it."
   }
 }

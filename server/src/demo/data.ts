@@ -1,6 +1,9 @@
 /** Sample Amman shops and bag templates used by the seed and the daily demo refresh. */
 import type { Category, Neighbourhood } from '@prisma/client';
 
+/** Password of the seeded demo logins. It's printed in the README, so it must never stay on a real admin account. */
+export const DEMO_PASSWORD = 'Goodie2026!';
+
 export type DemoVendor = {
   key: string; businessName: string; businessNameAr: string; category: Category; neighbourhood: Neighbourhood;
   lat: number; lng: number; address: string; owner?: { name: string; phone: string; email: string };

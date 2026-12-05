@@ -5,6 +5,7 @@ import { IconBag, IconReceipt, IconSearch, IconScan, IconShield, IconUser } from
 import { CategoryIcon } from './CategoryIcon';
 import { Footer } from './Footer';
 import type { ReactNode } from 'react';
+import { DemoPasswordBanner } from '../pages/Account';
 
 export function Logo() {
   const { t } = useTranslation();
@@ -64,17 +65,21 @@ export function Layout() {
           <Logo />
           <div className="flex items-center gap-2">
             <LangToggle />
-            {user ? (
+            {user ? (<>
+              <NavLink to="/account" aria-label={t('nav.account')} title={t('nav.account')} data-testid="account"
+                className={({ isActive }) => `grid h-10 w-10 place-items-center rounded-full ${isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-soft hover:bg-cream-100'}`}>
+                <IconUser width={20} height={20} />
+              </NavLink>
               <button onClick={() => { logout(); nav('/'); }} className="min-h-[40px] rounded-full px-3 text-sm font-semibold text-ink-soft hover:bg-cream-100" data-testid="logout">
                 {t('nav.logout')}
               </button>
-            ) : (
+            </>) : (
               <Link to="/login" className="flex min-h-[40px] items-center gap-1 rounded-full bg-brand-700 px-4 text-sm font-semibold text-white"><IconUser width={18} height={18} />{t('nav.login')}</Link>
             )}
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 pb-24"><Outlet /><Footer /></main>
+      <main className="mx-auto w-full max-w-3xl flex-1 pb-24"><DemoPasswordBanner /><Outlet /><Footer /></main>
       <nav className="fixed inset-x-0 bottom-0 z-[600] border-t border-cream-200 bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-3xl">{tabs.map((x) => <Tab key={x.to} {...x} />)}</div>
       </nav>

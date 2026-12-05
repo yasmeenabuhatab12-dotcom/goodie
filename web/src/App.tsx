@@ -19,6 +19,7 @@ import ShopProfile from './pages/vendor/ShopProfile';
 import ShopPage from './pages/customer/ShopPage';
 import { Faq, HowItWorks, Partners, Privacy, Terms } from './pages/info/InfoPages';
 import Landing from './pages/Landing';
+import Account from './pages/Account';
 
 import { homeFor } from './lib/home';
 export { homeFor };
@@ -34,6 +35,14 @@ function Guard({ role, children }: { role: Role; children: ReactNode }) {
   if (!ready) return <div className="grid min-h-[50vh] place-items-center text-brand-700"><Spinner /></div>;
   if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
   if (user.role !== role) return <Navigate to={homeFor(user.role)} replace />;
+  return <>{children}</>;
+}
+
+function RequireLogin({ children }: { children: ReactNode }) {
+  const { user, ready } = useAuth();
+  const loc = useLocation();
+  if (!ready) return <div className="grid min-h-[50vh] place-items-center text-brand-700"><Spinner /></div>;
+  if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
   return <>{children}</>;
 }
 
@@ -55,6 +64,7 @@ export default function App() {
         <Route path="/admin" element={<Guard role="ADMIN"><VendorApprovals /></Guard>} />
         <Route path="/admin/vendors/:id" element={<Guard role="ADMIN"><VendorReview /></Guard>} />
         <Route path="/vendor/profile" element={<Guard role="VENDOR"><ShopProfile /></Guard>} />
+        <Route path="/account" element={<RequireLogin><Account /></RequireLogin>} />
         <Route path="/shops/:id" element={<ShopPage />} />
         <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/partners" element={<Partners />} />
