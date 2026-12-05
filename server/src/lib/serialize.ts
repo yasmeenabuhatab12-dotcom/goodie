@@ -12,6 +12,11 @@ export const publicVendor = (v: Vendor) => ({
   status: v.status, cashEnabled: v.cashEnabled,
 });
 
+/** What the shop's owner (and the admin) see on top of the public fields. Never send this to customers. */
+export const ownerVendor = (v: Vendor) => ({
+  ...publicVendor(v), reviewNote: v.reviewNote, reviewedAt: v.reviewedAt, submittedAt: v.submittedAt,
+});
+
 export function serializeBag(b: Bag & { vendor?: Vendor }, from?: { lat: number; lng: number }, now = new Date()) {
   const closesAt = reservationsCloseAt(b.pickupEnd);
   return {

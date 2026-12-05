@@ -268,6 +268,62 @@ describe('vendor review and profiles', () => {
   });
 });
 
+describe('business registration', () => {
+  const shop = (o: object = {}) => ({ category: 'BAKERY', neighbourhood: 'ABDOUN', lat: 31.946, lng: 35.882, address: 'Cairo Street, Abdoun', ...o });
+
+  it('accepts an Arabic-only name and refuses a shop with no name', async () => {
+    const tok = await signup('VENDOR');
+    expect((await request(app).post('/api/vendor/profile').set(auth(tok)).send(shop({ businessName: '', businessNameAr: '' }))).body.error.code).toBe('NAME_REQUIRED');
+    const r = await request(app).post('/api/vendor/profile').set(auth(tok)).send(shop({ businessName: '', businessNameAr: 'مخبز الحارة' }));
+    expect(r.status).toBe(201);
+    expect(r.body.vendor).toMatchObject({ businessName: 'مخبز الحارة', businessNameAr: 'مخبز الحارة' });
+    const en = await request(app).patch('/api/vendor/profile').set(auth(tok)).send({ businessName: 'Hara Bakery' });
+    expect(en.body.vendor).toMatchObject({ businessName: 'Hara Bakery', businessNameAr: 'مخبز الحارة' });
+  });
+
+  it('admin rejects with a reason; the owner sees it, fixes the details and is back in the queue', async () => {
+    const tok = await signup('VENDOR');
+    const id = (await request(app).post('/api/vendor/profile').set(auth(tok)).send(shop({ businessName: 'Fix Me' }))).body.vendor.id;
+    expect((await request(app).patch(`/api/admin/vendors/${id}/status`).set(auth(adminToken)).send({ status: 'REJECTED' })).body.error.code).toBe('NOTE_REQUIRED');
+    expect((await request(app).patch(`/api/admin/vendors/${id}/status`).set(auth(adminToken)).send({ status: 'REJECTED', note: 'Please move the pin to your shop' })).status).toBe(200);
+    const me = (await request(app).get('/api/auth/me').set(auth(tok))).body.vendor;
+    expect(me).toMatchObject({ status: 'REJECTED', reviewNote: 'Please move the pin to your shop' });
+    expect((await request(app).post('/api/vendor/bags').set(auth(tok)).send(bagBody())).status).toBe(403);
+    // Customers never see the note
+    const resubmitted = await request(app).patch('/api/vendor/profile').set(auth(tok)).send({ lat: 31.95, lng: 35.9 });
+    expect(resubmitted.body.vendor.status).toBe('PENDING');
+    const pending = (await request(app).get('/api/admin/vendors?status=PENDING').set(auth(adminToken))).body.vendors;
+    expect(pending.some((v: any) => v.id === id)).toBe(true);
+    const approved = await request(app).patch(`/api/admin/vendors/${id}/status`).set(auth(adminToken)).send({ status: 'APPROVED' });
+    expect(approved.body.vendor.reviewNote).toBeNull();
+    const pub = await request(app).get(`/api/vendors/${id}`);
+    expect(JSON.stringify(pub.body)).not.toContain('reviewNote');
+  });
+
+  it('lists sign-ups that never finished the shop form', async () => {
+    const ph = phone();
+    await request(app).post('/api/auth/signup').send({ name: 'Half Done', phone: ph, password: 'password123', role: 'VENDOR' });
+    const r = await request(app).get('/api/admin/unfinished').set(auth(adminToken));
+    expect(r.body.users.some((u: any) => u.phone === ph && u.name === 'Half Done')).toBe(true);
+    expect((await request(app).get('/api/admin/vendors/counts').set(auth(adminToken))).body.counts.UNFINISHED).toBeGreaterThan(0);
+    expect((await request(app).get('/api/admin/unfinished').set(auth(vendorToken))).status).toBe(403);
+  });
+
+  it('flags an approved shop that changes its name or pin, until the admin marks it checked', async () => {
+    const tok = await signup('VENDOR');
+    const id = (await request(app).post('/api/vendor/profile').set(auth(tok)).send(shop({ businessName: 'Steady Shop' }))).body.vendor.id;
+    await request(app).patch(`/api/admin/vendors/${id}/status`).set(auth(adminToken)).send({ status: 'APPROVED' });
+    await request(app).patch('/api/vendor/profile').set(auth(tok)).send({ cashEnabled: false });
+    const find = async () => (await request(app).get('/api/admin/vendors?status=APPROVED').set(auth(adminToken))).body.vendors.find((v: any) => v.id === id);
+    expect((await find()).changedAfterApprovalAt).toBeNull();
+    await request(app).patch('/api/vendor/profile').set(auth(tok)).send({ businessName: 'Totally Different' });
+    expect((await find()).changedAfterApprovalAt).not.toBeNull();
+    expect((await request(app).get('/api/vendors/' + id)).status).toBe(200); // still live
+    await request(app).post(`/api/admin/vendors/${id}/checked`).set(auth(adminToken));
+    expect((await find()).changedAfterApprovalAt).toBeNull();
+  });
+});
+
 describe('daily cron', () => {
   it('rejects calls without the secret and refreshes demo bags with it', async () => {
     process.env.CRON_SECRET = 'cron-test';

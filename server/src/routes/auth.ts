@@ -7,7 +7,7 @@ import { signToken } from '../lib/jwt.js';
 import { ApiError, conflict, unauthorized } from '../lib/errors.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/auth.js';
-import { publicUser, publicVendor } from '../lib/serialize.js';
+import { publicUser, ownerVendor } from '../lib/serialize.js';
 import { vendorRatings } from '../lib/ratings.js';
 import { DEMO_PASSWORD } from '../demo/data.js';
 
@@ -36,7 +36,7 @@ async function withVendor(userId: string) {
     : publicUser(user);
   if (!user.vendor) return { user: pub, vendor: null };
   const rating = (await vendorRatings([user.vendor.id])).get(user.vendor.id) ?? { ratingAvg: null, ratingCount: 0 };
-  return { user: pub, vendor: { ...publicVendor(user.vendor), ...rating } };
+  return { user: pub, vendor: { ...ownerVendor(user.vendor), ...rating } };
 }
 
 authRouter.post('/signup', validate(signupSchema), async (req, res, next) => {
