@@ -13,7 +13,7 @@ const phone = () => `+96278${String(Date.now() % 10000).padStart(4, '0')}${Strin
 
 async function signup(role: 'CUSTOMER' | 'VENDOR', extra: object = {}) {
   const ph = phone();
-  const res = await request(app).post('/api/auth/signup').send({ name: 'Test User', phone: ph, password: 'password123', role, ...(role === 'VENDOR' && { email: `v${ph.slice(1)}@test.jo` }), ...extra });
+  const res = await request(app).post('/api/auth/signup').send({ name: 'Test User', phone: ph, password: 'password123', role, email: `u${ph.slice(1)}@test.jo`, ...extra });
   expect(res.status).toBe(201);
   return res.body.token as string;
 }
@@ -37,17 +37,17 @@ afterAll(async () => { await prisma.$disconnect(); });
 
 describe('auth', () => {
   it('normalises Jordanian phones and rejects bad ones', async () => {
-    const bad = await request(app).post('/api/auth/signup').send({ name: 'X Y', phone: '12345', password: 'password123' });
+    const bad = await request(app).post('/api/auth/signup').send({ name: 'X Y', phone: '12345', password: 'password123', email: `x${Date.now()}${n++}@test.jo` });
     expect(bad.status).toBe(400);
     expect(bad.body.error.code).toBe('VALIDATION_ERROR');
-    const res = await request(app).post('/api/auth/signup').send({ name: 'Rami', phone: '079 555 1234', password: 'password123' });
+    const res = await request(app).post('/api/auth/signup').send({ name: 'Rami', phone: '079 555 1234', password: 'password123', email: `x${Date.now()}${n++}@test.jo` });
     expect(res.body.user.phone).toBe('+962795551234');
     expect(res.body.user.language).toBe('ar');
-    const dup = await request(app).post('/api/auth/signup').send({ name: 'Rami', phone: '+962795551234', password: 'password123' });
+    const dup = await request(app).post('/api/auth/signup').send({ name: 'Rami', phone: '+962795551234', password: 'password123', email: `x${Date.now()}${n++}@test.jo` });
     expect(dup.body.error.code).toBe('PHONE_TAKEN');
   });
   it('cannot self-register as admin', async () => {
-    const res = await request(app).post('/api/auth/signup').send({ name: 'Evil', phone: phone(), password: 'password123', role: 'ADMIN' });
+    const res = await request(app).post('/api/auth/signup').send({ name: 'Evil', phone: phone(), password: 'password123', email: `x${Date.now()}${n++}@test.jo`, role: 'ADMIN' });
     expect(res.status).toBe(400);
   });
   it('OTP is a clearly-marked stub', async () => {
@@ -58,7 +58,7 @@ describe('auth', () => {
 describe('change password', () => {
   it('needs the current password, refuses the demo password, and the new one works', async () => {
     const ph = phone();
-    const tok = (await request(app).post('/api/auth/signup').send({ name: 'Pw User', phone: ph, password: 'password123' })).body.token;
+    const tok = (await request(app).post('/api/auth/signup').send({ name: 'Pw User', phone: ph, password: 'password123', email: `x${Date.now()}${n++}@test.jo` })).body.token;
     expect((await request(app).post('/api/auth/password').set(auth(tok)).send({ currentPassword: 'nope', newPassword: 'newpass123' })).body.error.code).toBe('WRONG_PASSWORD');
     expect((await request(app).post('/api/auth/password').set(auth(tok)).send({ currentPassword: 'password123', newPassword: 'Goodie2026!' })).body.error.code).toBe('PASSWORD_NOT_ALLOWED');
     expect((await request(app).post('/api/auth/password').set(auth(tok)).send({ currentPassword: 'password123', newPassword: 'newpass123' })).status).toBe(200);
@@ -329,10 +329,11 @@ describe('business registration', () => {
 describe('registration emails', () => {
   const sent = (to: string) => outbox.filter((m) => m.to === to);
 
-  it('businesses must give an email; customers get a welcome email if they gave one', async () => {
-    const ph = phone();
-    const noEmail = await request(app).post('/api/auth/signup').send({ name: 'Shop Owner', phone: ph, password: 'password123', role: 'VENDOR' });
-    expect(noEmail.body.error.code).toBe('EMAIL_REQUIRED');
+  it('everyone must give an email; customers get a welcome email', async () => {
+    for (const role of ['VENDOR', 'CUSTOMER']) {
+      const noEmail = await request(app).post('/api/auth/signup').send({ name: 'No Email', phone: phone(), password: 'password123', role });
+      expect(noEmail.body.error.code).toBe('EMAIL_REQUIRED');
+    }
     await request(app).post('/api/auth/signup').send({ name: 'Lina', phone: phone(), password: 'password123', email: 'lina.welcome@test.jo', language: 'en' });
     expect(sent('lina.welcome@test.jo').map((m) => m.subject)).toEqual(['Welcome to Goodie!']);
   });
@@ -357,7 +358,7 @@ describe('registration emails', () => {
   });
 
   it('owners without an email can add one from their account', async () => {
-    const tok = (await request(app).post('/api/auth/signup').send({ name: 'Old Owner', phone: phone(), password: 'password123' })).body.token;
+    const tok = (await request(app).post('/api/auth/signup').send({ name: 'Old Owner', phone: phone(), password: 'password123', email: `x${Date.now()}${n++}@test.jo` })).body.token;
     const r = await request(app).patch('/api/auth/me').set(auth(tok)).send({ email: 'added@test.jo' });
     expect(r.body.user.email).toBe('added@test.jo');
   });

@@ -43,9 +43,9 @@ async function withVendor(userId: string) {
 authRouter.post('/signup', validate(signupSchema), async (req, res, next) => {
   try {
     const { name, phone, email, password, role, language } = req.body as z.infer<typeof signupSchema>;
-    // Businesses need an email: that's how we tell them their shop is approved.
-    if (role === 'VENDOR' && !email)
-      throw new ApiError(400, 'EMAIL_REQUIRED', 'Add your email so we can tell you when your shop is approved', [{ field: 'email', message: 'required' }]);
+    // Everyone needs an email: businesses hear about approval there, customers get account news.
+    if (!email)
+      throw new ApiError(400, 'EMAIL_REQUIRED', 'Add your email address', [{ field: 'email', message: 'required' }]);
     if (await prisma.user.findUnique({ where: { phone } }))
       throw conflict('PHONE_TAKEN', 'An account with this phone number already exists');
     if (email && (await prisma.user.findUnique({ where: { email } })))

@@ -26,12 +26,12 @@ export default function Signup() {
     if (f.name.trim().length < 2) fe.name = t('errors.nameShort');
     if (!isJoPhone(f.phone)) fe.phone = t('errors.phoneInvalid');
     if (f.password.length < 8) fe.password = t('errors.passwordShort');
-    if (role === 'VENDOR' && !/^\S+@\S+\.\S+$/.test(f.email.trim())) fe.email = t(f.email.trim() ? 'errors.emailInvalid' : 'errors.EMAIL_REQUIRED');
+    if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) fe.email = t(f.email.trim() ? 'errors.emailInvalid' : 'errors.EMAIL_REQUIRED');
     setFieldErr(fe);
     if (Object.keys(fe).length) return;
     setBusy(true);
     try {
-      await signup({ ...f, email: f.email || undefined, role });
+      await signup({ ...f, email: f.email.trim(), role });
       nav(role === 'VENDOR' ? '/vendor' : '/explore', { replace: true });
     } catch (e) {
       setErr(errorText(e));
@@ -62,8 +62,8 @@ export default function Signup() {
         <Field label={t('auth.phone')} hint={t('auth.phoneHint')} error={fieldErr.phone}>
           <Input name="phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="rtl:text-right" value={f.phone} onChange={set('phone')} aria-invalid={!!fieldErr.phone} required />
         </Field>
-        <Field label={t(role === 'VENDOR' ? 'auth.emailBusiness' : 'auth.email')} hint={role === 'VENDOR' ? t('auth.emailBusinessHint') : undefined} error={fieldErr.email}>
-          <Input name="email" type="email" autoComplete="email" dir="ltr" className="rtl:text-right" value={f.email} onChange={set('email')} aria-invalid={!!fieldErr.email} />
+        <Field label={t('auth.emailBusiness')} hint={t(role === 'VENDOR' ? 'auth.emailBusinessHint' : 'auth.emailCustomerHint')} error={fieldErr.email}>
+          <Input name="email" type="email" autoComplete="email" dir="ltr" className="rtl:text-right" value={f.email} onChange={set('email')} aria-invalid={!!fieldErr.email} required />
         </Field>
         <Field label={t('auth.password')} hint={t('auth.passwordHint')} error={fieldErr.password}>
           <Input name="password" type="password" autoComplete="new-password" value={f.password} onChange={set('password')} aria-invalid={!!fieldErr.password} required />

@@ -29,7 +29,7 @@
     "name": "Name",
     "phone": "Phone number",
     "phoneHint": "e.g. 079 123 4567",
-    "email": "Email (optional)",
+    "email": "Email",
     "password": "Password",
     "passwordHint": "At least 8 characters",
     "login": "Log in",
@@ -43,7 +43,8 @@
     "vendorSub": "Sell surplus food instead of throwing it away",
     "otpSoon": "SMS verification coming soon",
     "emailBusiness": "Email",
-    "emailBusinessHint": "We'll email you here when your shop is approved"
+    "emailBusinessHint": "We'll email you here when your shop is approved",
+    "emailCustomerHint": "We'll send your welcome email and important account updates here"
   },
   "browse": {
     "title": "Today's bags in Amman",
@@ -326,7 +327,7 @@
     "PASSWORD_NOT_ALLOWED": "Please choose a different new password",
     "NAME_REQUIRED": "Enter your business name in Arabic or English",
     "NOTE_REQUIRED": "Write a short note so the owner knows what to fix",
-    "EMAIL_REQUIRED": "Add your email so we can tell you when your shop is approved",
+    "EMAIL_REQUIRED": "Add your email address",
     "emailInvalid": "Email is not valid"
   },
   "profile": {
